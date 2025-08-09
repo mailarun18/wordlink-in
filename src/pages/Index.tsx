@@ -16,9 +16,17 @@ const Index = () => {
 
   const origin = useMemo(() => window.location.origin, []);
 
+  const normalizeUrl = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return "";
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  };
+
   const validateUrl = (value: string) => {
     try {
-      const u = new URL(value);
+      const candidate = normalizeUrl(value);
+      const u = new URL(candidate);
       return u.protocol === "http:" || u.protocol === "https:";
     } catch {
       return false;
@@ -30,10 +38,12 @@ const Index = () => {
   };
 
   const generateMapping = async () => {
-    if (!validateUrl(url)) {
+    const isValid = validateUrl(url);
+    if (!isValid) {
       toast({ title: "Invalid URL", description: "Please enter a valid http(s) URL." });
       return;
     }
+    const normalized = normalizeUrl(url);
     let attempts = 0;
     let candidate = getRandomWord();
     while (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`) && attempts < 10) {
@@ -44,7 +54,7 @@ const Index = () => {
       toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
       return;
     }
-    localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, url);
+    localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
     setWord(candidate);
     setCopied(false);
     toast({ title: "Word created", description: `Share this word: ${candidate}` });
@@ -84,7 +94,7 @@ const Index = () => {
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <Input
-                  placeholder="https://example.com/some/long/link"
+                  placeholder="example.com/some/long/link"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   aria-label="URL"
