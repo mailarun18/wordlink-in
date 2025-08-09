@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -7,14 +7,52 @@ import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 
 const STORAGE_PREFIX = "wlx:";
+const META_PREFIX = "wlx-meta:";
+
+type RecentItem = { word: string; url: string; createdAt?: number };
+
+const loadRecent = (): RecentItem[] => {
+  const items: RecentItem[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)!;
+    if (key.startsWith(STORAGE_PREFIX)) {
+      const word = key.slice(STORAGE_PREFIX.length);
+      const url = localStorage.getItem(key) || "";
+      if (!url) continue;
+      let createdAt: number | undefined;
+      const metaRaw = localStorage.getItem(`${META_PREFIX}${word}`);
+      if (metaRaw) {
+        try {
+          const meta = JSON.parse(metaRaw);
+          if (typeof meta.createdAt === "number") createdAt = meta.createdAt;
+        } catch {}
+      }
+      items.push({ word, url, createdAt });
+    }
+  }
+  items.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  return items.slice(0, 10);
+};
 
 const Index = () => {
   const [url, setUrl] = useState("");
   const [word, setWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [resWord, setResWord] = useState("");
+  const [recent, setRecent] = useState<RecentItem[]>(loadRecent());
 
   const origin = useMemo(() => window.location.origin, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (e.key.startsWith(STORAGE_PREFIX) || e.key.startsWith(META_PREFIX)) {
+        setRecent(loadRecent());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const normalizeUrl = (value: string) => {
     const trimmed = value.trim();
@@ -55,8 +93,10 @@ const Index = () => {
       return;
     }
     localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
+    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now() }));
     setWord(candidate);
     setCopied(false);
+    setRecent(loadRecent());
     toast({ title: "Word created", description: `Share this word: ${candidate}` });
   };
 
@@ -149,6 +189,36 @@ const Index = () => {
               </p>
             </CardContent>
           </Card>
+        </section>
+
+        <section aria-live="polite" className="mt-10">
+          <h2 className="text-lg font-semibold mb-3">Recent words</h2>
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No words yet. Create one above!</p>
+          ) : (
+            <ul className="divide-y border rounded-md">
+              {recent.map((item) => (
+                <li key={item.word} className="p-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <a href={`/w/${encodeURIComponent(item.word)}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                        {item.word}
+                      </a>
+                      <span className="text-xs text-muted-foreground">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString() : ""}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">{item.url}</p>
+                  </div>
+                  <a
+                    href={`/w/${encodeURIComponent(item.word)}`}
+                    className="shrink-0 inline-flex items-center justify-center rounded-md border px-2 py-1 text-sm hover:bg-accent transition-colors"
+                    aria-label={`Open link for ${item.word}`}
+                  >
+                    Open
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </main>
