@@ -2,6 +2,8 @@ import { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Copy, Check, Link2, ArrowRight } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
@@ -20,13 +22,17 @@ const loadRecent = (): RecentItem[] => {
       const url = localStorage.getItem(key) || "";
       if (!url) continue;
       let createdAt: number | undefined;
+      let visibility: "public" | "private" | undefined;
       const metaRaw = localStorage.getItem(`${META_PREFIX}${word}`);
       if (metaRaw) {
         try {
           const meta = JSON.parse(metaRaw);
           if (typeof meta.createdAt === "number") createdAt = meta.createdAt;
+          if (meta.visibility === "public" || meta.visibility === "private") visibility = meta.visibility;
         } catch {}
       }
+      // Default to public if not specified
+      if (visibility === "private") continue;
       items.push({ word, url, createdAt });
     }
   }
@@ -40,6 +46,8 @@ const Index = () => {
   const [copied, setCopied] = useState(false);
   const [resWord, setResWord] = useState("");
   const [recent, setRecent] = useState<RecentItem[]>(loadRecent());
+  const [isPublic, setIsPublic] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   const origin = useMemo(() => window.location.origin, []);
 
@@ -76,6 +84,10 @@ const Index = () => {
   };
 
   const generateMapping = async () => {
+    if (!isPublic && !isPrivate) {
+      toast({ title: "Select visibility", description: "Choose Private or Public to continue." });
+      return;
+    }
     const isValid = validateUrl(url);
     if (!isValid) {
       toast({ title: "Invalid URL", description: "Please enter a valid http(s) URL." });
@@ -92,12 +104,13 @@ const Index = () => {
       toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
       return;
     }
+    const visibility = isPublic ? "public" : "private";
     localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
-    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now() }));
+    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility }));
     setWord(candidate);
     setCopied(false);
     setRecent(loadRecent());
-    toast({ title: "Word created", description: `Share this word: ${candidate}` });
+    toast({ title: "Word created", description: `Share this word: ${candidate} (${visibility})` });
   };
 
   const copyWord = async () => {
@@ -143,6 +156,17 @@ const Index = () => {
                   Generate
                 </Button>
               </div>
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2">
+                  <Checkbox id="public" checked={isPublic} onCheckedChange={(v) => setIsPublic(!!v)} />
+                  <Label htmlFor="public">Public</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="private" checked={isPrivate} onCheckedChange={(v) => setIsPrivate(!!v)} />
+                  <Label htmlFor="private">Private</Label>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">Select at least one. Private words won’t appear in Recent.</p>
 
               {word && (
                 <div className="flex items-center justify-between rounded-md border p-3">
