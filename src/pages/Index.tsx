@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -10,8 +11,11 @@ import { Copy, Check, Link2, ArrowRight } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
+import { scoreWord, parseWordList } from "@/lib/word-utils";
 const STORAGE_PREFIX = "wlx:";
 const META_PREFIX = "wlx-meta:";
+const LIST_KEY = "wlx:list";
+const BLACKLIST_KEY = "wlx:blacklist";
 
 type RecentItem = { word: string; url: string; createdAt?: number };
 
@@ -52,6 +56,9 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [customWord, setCustomWord] = useState("");
   const [advOpen, setAdvOpen] = useState(false);
+  const [customList, setCustomList] = useState<string[]>([]);
+  const [blacklist, setBlacklist] = useState<Set<string>>(new Set());
+  const [blacklistText, setBlacklistText] = useState("");
   const origin = useMemo(() => window.location.origin, []);
 
   useEffect(() => {
@@ -63,6 +70,24 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const listRaw = localStorage.getItem(LIST_KEY);
+      if (listRaw) {
+        const arr = JSON.parse(listRaw);
+        if (Array.isArray(arr)) setCustomList(arr as string[]);
+      }
+      const blRaw = localStorage.getItem(BLACKLIST_KEY);
+      if (blRaw) {
+        const arr = JSON.parse(blRaw);
+        if (Array.isArray(arr)) {
+          setBlacklist(new Set(arr as string[]));
+          setBlacklistText((arr as string[]).join(", "));
+        }
+      }
+    } catch {}
   }, []);
 
   const normalizeUrl = (value: string) => {
@@ -86,6 +111,68 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
     return WORDS[Math.floor(Math.random() * WORDS.length)];
   };
 
+  const saveCustomList = (list: string[]) => {
+    setCustomList(list);
+    localStorage.setItem(LIST_KEY, JSON.stringify(list));
+  };
+
+  const handleListUpload = async (file?: File | null) => {
+    if (!file) return;
+    const text = await file.text();
+    const list = parseWordList(text);
+    if (!list.length) {
+      toast({ title: "Invalid list", description: "No valid words found in file." });
+      return;
+    }
+    saveCustomList(list);
+    toast({ title: "List uploaded", description: `${list.length} words loaded.` });
+  };
+
+  const clearCustomList = () => {
+    setCustomList([]);
+    localStorage.removeItem(LIST_KEY);
+    toast({ title: "List cleared" });
+  };
+
+  const handleBlacklistTextChange = (val: string) => {
+    setBlacklistText(val);
+    const list = parseWordList(val);
+    setBlacklist(new Set(list));
+    localStorage.setItem(BLACKLIST_KEY, JSON.stringify(list));
+  };
+
+  const findExistingByUrl = (target: string): string | null => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)!;
+      if (key.startsWith(STORAGE_PREFIX)) {
+        const stored = localStorage.getItem(key);
+        if (stored === target) {
+          return key.slice(STORAGE_PREFIX.length);
+        }
+      }
+    }
+    return null;
+  };
+
+  const isWordUsed = (w: string) => !!localStorage.getItem(`${STORAGE_PREFIX}${w}`);
+
+  const pickMemorable = (candidates: string[]): string | null => {
+    let best: string | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const w of candidates) {
+      const lw = w.toLowerCase();
+      if (blacklist.has(lw)) continue;
+      if (isWordUsed(lw)) continue;
+      const s = scoreWord(lw);
+      if (s < bestScore) {
+        best = lw;
+        bestScore = s;
+        if (s <= 4) break;
+      }
+    }
+    return best;
+  };
+
   const generateMapping = async () => {
     if (!visibility) {
       toast({ title: "Select visibility", description: "Choose Private or Public to continue." });
@@ -97,25 +184,34 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
       return;
     }
     const normalized = normalizeUrl(url);
+    const existing = findExistingByUrl(normalized);
+    if (existing) {
+      setWord(existing);
+      setCopied(false);
+      setRecent(loadRecent());
+      toast({ title: "Existing mapping", description: `Reusing word: ${existing}` });
+      return;
+    }
     let candidate = "";
     if (customWord.trim()) {
-      candidate = customWord.trim();
+      candidate = customWord.trim().toLowerCase();
+      if (blacklist.has(candidate)) {
+        toast({ title: "Blacklisted word", description: "Please choose a different word." });
+        return;
+      }
       if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
         toast({ title: "Word taken", description: "Please choose a different word." });
         return;
       }
     } else {
-      let attempts = 0;
-      const list = WORD_LISTS[language] ?? WORDS;
-      candidate = list[Math.floor(Math.random() * list.length)];
-      while (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`) && attempts < 10) {
-        attempts++;
-        candidate = list[Math.floor(Math.random() * list.length)];
-      }
-      if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
+      const baseList = (customList.length ? customList : (WORD_LISTS[language] ?? WORDS));
+      const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
+      const best = pickMemorable(filtered);
+      if (!best) {
         toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
         return;
       }
+      candidate = best;
     }
     localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
     localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
@@ -217,6 +313,36 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="word-list">Upload custom word list (.txt or .csv)</Label>
+                    <input
+                      id="word-list"
+                      type="file"
+                      accept=".txt,.csv"
+                      onChange={(e) => handleListUpload(e.target.files?.[0])}
+                      className="block w-full text-sm"
+                    />
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-muted-foreground">
+                        {customList.length ? `Using uploaded list (${customList.length} words)` : "No custom list uploaded"}
+                      </p>
+                      {customList.length > 0 && (
+                        <Button variant="ghost" size="sm" onClick={clearCustomList}>
+                          Clear
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="blacklist">Word blacklist (comma or newline separated)</Label>
+                    <Textarea
+                      id="blacklist"
+                      placeholder="e.g., test, sample, demo"
+                      value={blacklistText}
+                      onChange={(e) => handleBlacklistTextChange(e.target.value)}
+                      className="min-h-[90px]"
+                    />
                   </div>
                 </CollapsibleContent>
               </Collapsible>
