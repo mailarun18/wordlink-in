@@ -2,12 +2,14 @@ import { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Copy, Check, Link2, ArrowRight } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
-
+import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
 const STORAGE_PREFIX = "wlx:";
 const META_PREFIX = "wlx-meta:";
 
@@ -46,9 +48,10 @@ const Index = () => {
   const [copied, setCopied] = useState(false);
   const [resWord, setResWord] = useState("");
   const [recent, setRecent] = useState<RecentItem[]>(loadRecent());
-  const [isPublic, setIsPublic] = useState(false);
-  const [isPrivate, setIsPrivate] = useState(false);
-
+const [visibility, setVisibility] = useState<"public" | "private" | "">("");
+  const [language, setLanguage] = useState<LanguageCode>("en");
+  const [customWord, setCustomWord] = useState("");
+  const [advOpen, setAdvOpen] = useState(false);
   const origin = useMemo(() => window.location.origin, []);
 
   useEffect(() => {
@@ -84,7 +87,7 @@ const Index = () => {
   };
 
   const generateMapping = async () => {
-    if (!isPublic && !isPrivate) {
+    if (!visibility) {
       toast({ title: "Select visibility", description: "Choose Private or Public to continue." });
       return;
     }
@@ -94,19 +97,28 @@ const Index = () => {
       return;
     }
     const normalized = normalizeUrl(url);
-    let attempts = 0;
-    let candidate = getRandomWord();
-    while (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`) && attempts < 10) {
-      attempts++;
-      candidate = getRandomWord();
+    let candidate = "";
+    if (customWord.trim()) {
+      candidate = customWord.trim();
+      if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
+        toast({ title: "Word taken", description: "Please choose a different word." });
+        return;
+      }
+    } else {
+      let attempts = 0;
+      const list = WORD_LISTS[language] ?? WORDS;
+      candidate = list[Math.floor(Math.random() * list.length)];
+      while (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`) && attempts < 10) {
+        attempts++;
+        candidate = list[Math.floor(Math.random() * list.length)];
+      }
+      if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
+        toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
+        return;
+      }
     }
-    if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
-      toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
-      return;
-    }
-    const visibility = isPublic ? "public" : "private";
     localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
-    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility }));
+    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
     setWord(candidate);
     setCopied(false);
     setRecent(loadRecent());
@@ -156,17 +168,58 @@ const Index = () => {
                   Generate
                 </Button>
               </div>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-2">
-                  <Checkbox id="public" checked={isPublic} onCheckedChange={(v) => setIsPublic(!!v)} />
-                  <Label htmlFor="public">Public</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox id="private" checked={isPrivate} onCheckedChange={(v) => setIsPrivate(!!v)} />
-                  <Label htmlFor="private">Private</Label>
-                </div>
+              <div className="space-y-2">
+                <Label>Visibility</Label>
+                <RadioGroup
+                  value={visibility}
+                  onValueChange={(v) => setVisibility(v as "public" | "private")}
+                  className="flex items-center gap-6"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="public" id="vis-public" />
+                    <Label htmlFor="vis-public">Public</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="private" id="vis-private" />
+                    <Label htmlFor="vis-private">Private</Label>
+                  </div>
+                </RadioGroup>
+                <p className="text-xs text-muted-foreground">Select one. Private words won’t appear in Recent.</p>
               </div>
-              <p className="text-xs text-muted-foreground">Select at least one. Private words won’t appear in Recent.</p>
+
+              <Collapsible open={advOpen} onOpenChange={setAdvOpen}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="outline" className="mt-2" aria-expanded={advOpen}>
+                    Advanced options
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-4 space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="custom-word">Custom word</Label>
+                    <Input
+                      id="custom-word"
+                      placeholder="Type your own word (optional)"
+                      value={customWord}
+                      onChange={(e) => setCustomWord(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="language">Language</Label>
+                    <Select value={language} onValueChange={(v) => setLanguage(v as LanguageCode)}>
+                      <SelectTrigger id="language" className="w-full">
+                        <SelectValue placeholder="Select language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LANGUAGES.map((lang) => (
+                          <SelectItem key={lang.code} value={lang.code}>
+                            {lang.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {word && (
                 <div className="flex items-center justify-between rounded-md border p-3">
