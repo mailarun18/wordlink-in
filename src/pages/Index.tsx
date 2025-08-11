@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord, parseWordList } from "@/lib/word-utils";
+import { supabase } from "@/integrations/supabase/client";
 const STORAGE_PREFIX = "wlx:";
 const META_PREFIX = "wlx-meta:";
 const LIST_KEY = "wlx:list";
@@ -213,12 +214,32 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
       }
       candidate = best;
     }
-    localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
-    localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
-    setWord(candidate);
-    setCopied(false);
-    setRecent(loadRecent());
-    toast({ title: "Word created", description: `Share this word: ${candidate} (${visibility})` });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({ title: "Not signed in", description: "Please sign in to save your word.", variant: "destructive" });
+        return;
+      }
+      const { error } = await supabase.from("word_links").insert({
+        user_id: user.id,
+        word: candidate,
+        url: normalized,
+        visibility: visibility as any,
+        language: language as any,
+      });
+      if (error) {
+        toast({ title: "Save failed", description: error.message, variant: "destructive" });
+        return;
+      }
+      localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
+      localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
+      setWord(candidate);
+      setCopied(false);
+      setRecent(loadRecent());
+      toast({ title: "Word created", description: `Share this word: ${candidate} (${visibility})` });
+    } catch (e: any) {
+      toast({ title: "Unexpected error", description: e?.message || "Please try again.", variant: "destructive" });
+    }
   };
 
   const copyWord = async () => {

@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_PREFIX = "wlx:";
 
@@ -18,19 +19,37 @@ const WordResolve = () => {
       if (!word) return;
       const key = `${STORAGE_PREFIX}${word}`;
       const stored = localStorage.getItem(key);
-      if (canceled) return;
-      if (stored) {
+      if (!canceled && stored) {
         setUrl(stored);
-        // Optional: Auto-redirect after a short delay
+        setLoading(false);
         setTimeout(() => {
           try {
             window.location.assign(stored);
-          } catch (e) {
-            // ignore
-          }
+          } catch {}
         }, 1500);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("word_links")
+        .select("url")
+        .eq("word", word)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (canceled) return;
+      if (error || !data) {
+        setError("Word not found or not accessible.");
       } else {
-        setError("We couldn't find that word on this device.");
+        setUrl(data.url);
+        // Cache locally for faster future resolves
+        localStorage.setItem(key, data.url);
+        setTimeout(() => {
+          try {
+            window.location.assign(data.url);
+          } catch {}
+        }, 1500);
       }
       setLoading(false);
     };
