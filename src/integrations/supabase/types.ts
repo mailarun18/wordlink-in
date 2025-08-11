@@ -14,7 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      user_blacklist: {
+        Row: {
+          created_at: string
+          updated_at: string
+          user_id: string
+          words: string[]
+        }
+        Insert: {
+          created_at?: string
+          updated_at?: string
+          user_id: string
+          words?: string[]
+        }
+        Update: {
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+          words?: string[]
+        }
+        Relationships: []
+      }
+      user_word_list: {
+        Row: {
+          created_at: string
+          updated_at: string
+          user_id: string
+          words: string[]
+        }
+        Insert: {
+          created_at?: string
+          updated_at?: string
+          user_id: string
+          words?: string[]
+        }
+        Update: {
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+          words?: string[]
+        }
+        Relationships: []
+      }
+      word_links: {
+        Row: {
+          created_at: string
+          id: string
+          language: Database["public"]["Enums"]["language_code"]
+          updated_at: string
+          url: string
+          user_id: string
+          visibility: Database["public"]["Enums"]["visibility"]
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language?: Database["public"]["Enums"]["language_code"]
+          updated_at?: string
+          url: string
+          user_id: string
+          visibility?: Database["public"]["Enums"]["visibility"]
+          word: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: Database["public"]["Enums"]["language_code"]
+          updated_at?: string
+          url?: string
+          user_id?: string
+          visibility?: Database["public"]["Enums"]["visibility"]
+          word?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +97,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      language_code: "en" | "es" | "fr" | "de"
+      visibility: "public" | "private"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +225,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      language_code: ["en", "es", "fr", "de"],
+      visibility: ["public", "private"],
+    },
   },
 } as const
