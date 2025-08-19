@@ -15,40 +15,15 @@ import { scoreWord, parseWordList } from "@/lib/word-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 
-const STORAGE_PREFIX = "wlx:";
-const META_PREFIX = "wlx-meta:";
 const LIST_KEY = "wlx:list";
 const BLACKLIST_KEY = "wlx:blacklist";
 
-type RecentItem = { word: string; url: string; createdAt?: number };
-
-const loadRecent = (): RecentItem[] => {
-  const items: RecentItem[] = [];
-  const keys = Object.keys(localStorage);
-  for (const key of keys) {
-    if (!key.startsWith(STORAGE_PREFIX)) continue;
-    const word = key.slice(STORAGE_PREFIX.length);
-    if (!word) continue;
-    const url = localStorage.getItem(key);
-    if (!url) continue;
-    
-    let createdAt = Date.now();
-    let visibility: "public" | "private" = "public";
-    const metaKey = `${META_PREFIX}${word}`;
-    const metaRaw = localStorage.getItem(metaKey);
-    if (metaRaw) {
-      try {
-        const meta = JSON.parse(metaRaw);
-        if (typeof meta.createdAt === "number") createdAt = meta.createdAt;
-        if (meta.visibility === "public" || meta.visibility === "private") visibility = meta.visibility;
-      } catch {}
-    }
-    // Default to public if not specified
-    if (visibility === "private") continue;
-    items.push({ word, url, createdAt });
-  }
-  items.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-  return items.slice(0, 10);
+type RecentItem = { 
+  word: string; 
+  url: string; 
+  created_at: string; 
+  visibility: string; 
+  user_id?: string;
 };
 
 const Index = () => {
@@ -56,7 +31,7 @@ const Index = () => {
   const [word, setWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [resWord, setResWord] = useState("");
-  const [recent, setRecent] = useState<RecentItem[]>(loadRecent());
+  const [recent, setRecent] = useState<RecentItem[]>([]);
   const [visibility, setVisibility] = useState<"public" | "private" | "">("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [customWord, setCustomWord] = useState("");
@@ -68,14 +43,29 @@ const Index = () => {
   const navigate = useNavigate();
   const origin = useMemo(() => window.location.origin, []);
 
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key) return;
-      if (e.key.startsWith(STORAGE_PREFIX) || e.key.startsWith(META_PREFIX)) {
-        setRecent(loadRecent());
+  const loadRecent = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("word_links")
+        .select("word, url, created_at, visibility, user_id")
+        .eq("visibility", "public")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      
+      if (error) {
+        console.error("Error loading recent words:", error);
+        return;
       }
-    };
-    window.addEventListener("storage", onStorage);
+      
+      setRecent(data || []);
+    } catch (error) {
+      console.error("Error loading recent words:", error);
+    }
+  };
+
+  useEffect(() => {
+    // Load recent words on component mount
+    loadRecent();
     
     // Check auth status
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -87,7 +77,6 @@ const Index = () => {
     });
 
     return () => {
-      window.removeEventListener("storage", onStorage);
       subscription.unsubscribe();
     };
   }, []);
@@ -108,35 +97,61 @@ const Index = () => {
     }
   };
 
-  const findExistingByUrl = (normalizedUrl: string): string | null => {
-    const keys = Object.keys(localStorage);
-    for (const key of keys) {
-      if (!key.startsWith(STORAGE_PREFIX)) continue;
-      const value = localStorage.getItem(key);
-      if (value === normalizedUrl) {
-        return key.slice(STORAGE_PREFIX.length);
+  const findExistingByUrl = async (normalizedUrl: string): Promise<string | null> => {
+    try {
+      const { data, error } = await supabase
+        .from("word_links")
+        .select("word")
+        .eq("url", normalizedUrl)
+        .limit(1);
+      
+      if (error || !data || data.length === 0) {
+        return null;
       }
+      
+      return data[0].word;
+    } catch (error) {
+      console.error("Error finding existing word:", error);
+      return null;
     }
-    return null;
   };
 
-  const isWordUsed = (word: string): boolean => {
-    return localStorage.getItem(`${STORAGE_PREFIX}${word}`) !== null;
+  const isWordUsed = async (word: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from("word_links")
+        .select("word")
+        .eq("word", word)
+        .limit(1);
+      
+      if (error) {
+        console.error("Error checking word:", error);
+        return false;
+      }
+      
+      return data && data.length > 0;
+    } catch (error) {
+      console.error("Error checking word:", error);
+      return false;
+    }
   };
 
-  const pickMemorable = (wordList: string[]): string | null => {
-    const available = wordList.filter((w) => !isWordUsed(w));
-    if (available.length === 0) return null;
-    
-    const scored = available.map((word) => ({
+  const pickMemorable = async (wordList: string[]): Promise<string | null> => {
+    const scored = wordList.map((word) => ({
       word,
       score: scoreWord(word),
     }));
     scored.sort((a, b) => b.score - a.score);
     
-    const topTier = scored.slice(0, Math.min(10, Math.ceil(scored.length * 0.1)));
-    const randomIndex = Math.floor(Math.random() * topTier.length);
-    return topTier[randomIndex].word;
+    // Try words starting from highest score
+    for (const { word } of scored) {
+      const used = await isWordUsed(word);
+      if (!used) {
+        return word;
+      }
+    }
+    
+    return null;
   };
 
   useEffect(() => {
@@ -202,15 +217,16 @@ const Index = () => {
       return;
     }
     
-    // Check if URL already has a word
-    const existing = findExistingByUrl(normalized);
+    // Check if URL already has a word in database
+    const existing = await findExistingByUrl(normalized);
     if (existing) {
       setWord(existing);
       setCopied(false);
-      setRecent(loadRecent());
+      loadRecent();
       toast({ title: "Existing mapping", description: `Reusing word: ${existing}` });
       return;
     }
+    
     let candidate = "";
     if (customWord.trim()) {
       candidate = customWord.trim().toLowerCase();
@@ -218,14 +234,15 @@ const Index = () => {
         toast({ title: "Blacklisted word", description: "Please choose a different word." });
         return;
       }
-      if (localStorage.getItem(`${STORAGE_PREFIX}${candidate}`)) {
+      const used = await isWordUsed(candidate);
+      if (used) {
         toast({ title: "Word taken", description: "Please choose a different word." });
         return;
       }
     } else {
       const baseList = (customList.length ? customList : (WORD_LISTS[language] ?? WORDS));
       const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
-      const best = pickMemorable(filtered);
+      const best = await pickMemorable(filtered);
       if (!best) {
         toast({ title: "No words available", description: "All words are taken or blacklisted." });
         return;
@@ -234,32 +251,28 @@ const Index = () => {
     }
     
     try {
-      // Save to database if user is authenticated
-      if (user) {
-        const { error } = await supabase.from("word_links").insert({
-          user_id: user.id,
-          word: candidate,
-          url: normalized,
-          visibility: visibility as any,
-          language: language as any,
-        });
-        if (error) {
-          toast({ title: "Save failed", description: error.message, variant: "destructive" });
-          return;
-        }
+      // Save to database for all users (anonymous and authenticated)
+      const { error } = await supabase.from("word_links").insert({
+        user_id: user?.id || null,
+        word: candidate,
+        url: normalized,
+        visibility: visibility as any,
+        language: language as any,
+      });
+      
+      if (error) {
+        toast({ title: "Save failed", description: error.message, variant: "destructive" });
+        return;
       }
       
-      // Always save to localStorage for local access
-      localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
-      localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
       setWord(candidate);
       setCopied(false);
-      setRecent(loadRecent());
+      loadRecent();
       
-      const saveLocation = user ? "database and locally" : "locally only";
+      const userType = user ? "authenticated user" : "anonymous user";
       toast({ 
         title: "Word created", 
-        description: `Share this word: ${candidate} (saved ${saveLocation})${!user ? " - Sign in to edit later" : ""}` 
+        description: `Share this word: ${candidate} (saved as ${userType})${!user ? " - Sign in to edit later" : ""}` 
       });
     } catch (e: any) {
       toast({ title: "Unexpected error", description: e?.message || "Please try again.", variant: "destructive" });
@@ -472,7 +485,7 @@ const Index = () => {
                 <Card className="mt-8">
                   <CardHeader>
                     <CardTitle>Recent words</CardTitle>
-                    <CardDescription>Your recently created public words</CardDescription>
+                    <CardDescription>Recently created public words</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
