@@ -14,6 +14,7 @@ import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord, parseWordList } from "@/lib/word-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+
 const STORAGE_PREFIX = "wlx:";
 const META_PREFIX = "wlx-meta:";
 const LIST_KEY = "wlx:list";
@@ -23,26 +24,28 @@ type RecentItem = { word: string; url: string; createdAt?: number };
 
 const loadRecent = (): RecentItem[] => {
   const items: RecentItem[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)!;
-    if (key.startsWith(STORAGE_PREFIX)) {
-      const word = key.slice(STORAGE_PREFIX.length);
-      const url = localStorage.getItem(key) || "";
-      if (!url) continue;
-      let createdAt: number | undefined;
-      let visibility: "public" | "private" | undefined;
-      const metaRaw = localStorage.getItem(`${META_PREFIX}${word}`);
-      if (metaRaw) {
-        try {
-          const meta = JSON.parse(metaRaw);
-          if (typeof meta.createdAt === "number") createdAt = meta.createdAt;
-          if (meta.visibility === "public" || meta.visibility === "private") visibility = meta.visibility;
-        } catch {}
-      }
-      // Default to public if not specified
-      if (visibility === "private") continue;
-      items.push({ word, url, createdAt });
+  const keys = Object.keys(localStorage);
+  for (const key of keys) {
+    if (!key.startsWith(STORAGE_PREFIX)) continue;
+    const word = key.slice(STORAGE_PREFIX.length);
+    if (!word) continue;
+    const url = localStorage.getItem(key);
+    if (!url) continue;
+    
+    let createdAt = Date.now();
+    let visibility: "public" | "private" = "public";
+    const metaKey = `${META_PREFIX}${word}`;
+    const metaRaw = localStorage.getItem(metaKey);
+    if (metaRaw) {
+      try {
+        const meta = JSON.parse(metaRaw);
+        if (typeof meta.createdAt === "number") createdAt = meta.createdAt;
+        if (meta.visibility === "public" || meta.visibility === "private") visibility = meta.visibility;
+      } catch {}
     }
+    // Default to public if not specified
+    if (visibility === "private") continue;
+    items.push({ word, url, createdAt });
   }
   items.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
   return items.slice(0, 10);
@@ -54,7 +57,7 @@ const Index = () => {
   const [copied, setCopied] = useState(false);
   const [resWord, setResWord] = useState("");
   const [recent, setRecent] = useState<RecentItem[]>(loadRecent());
-const [visibility, setVisibility] = useState<"public" | "private" | "">("");
+  const [visibility, setVisibility] = useState<"public" | "private" | "">("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [customWord, setCustomWord] = useState("");
   const [advOpen, setAdvOpen] = useState(false);
@@ -89,118 +92,117 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
     };
   }, []);
 
-  useEffect(() => {
-    try {
-      const listRaw = localStorage.getItem(LIST_KEY);
-      if (listRaw) {
-        const arr = JSON.parse(listRaw);
-        if (Array.isArray(arr)) setCustomList(arr as string[]);
-      }
-      const blRaw = localStorage.getItem(BLACKLIST_KEY);
-      if (blRaw) {
-        const arr = JSON.parse(blRaw);
-        if (Array.isArray(arr)) {
-          setBlacklist(new Set(arr as string[]));
-          setBlacklistText((arr as string[]).join(", "));
-        }
-      }
-    } catch {}
-  }, []);
-
-  const normalizeUrl = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) return "";
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) return trimmed;
-    return `https://${trimmed}`;
+  const normalizeUrl = (input: string): string => {
+    if (!input.includes("://")) {
+      return `https://${input}`;
+    }
+    return input;
   };
 
-  const validateUrl = (value: string) => {
+  const validateUrl = (input: string): boolean => {
     try {
-      const candidate = normalizeUrl(value);
-      const u = new URL(candidate);
-      return u.protocol === "http:" || u.protocol === "https:";
+      new URL(input);
+      return true;
     } catch {
       return false;
     }
   };
 
-  const getRandomWord = (): string => {
-    return WORDS[Math.floor(Math.random() * WORDS.length)];
-  };
-
-  const saveCustomList = (list: string[]) => {
-    setCustomList(list);
-    localStorage.setItem(LIST_KEY, JSON.stringify(list));
-  };
-
-  const handleListUpload = async (file?: File | null) => {
-    if (!file) return;
-    const text = await file.text();
-    const list = parseWordList(text);
-    if (!list.length) {
-      toast({ title: "Invalid list", description: "No valid words found in file." });
-      return;
-    }
-    saveCustomList(list);
-    toast({ title: "List uploaded", description: `${list.length} words loaded.` });
-  };
-
-  const clearCustomList = () => {
-    setCustomList([]);
-    localStorage.removeItem(LIST_KEY);
-    toast({ title: "List cleared" });
-  };
-
-  const handleBlacklistTextChange = (val: string) => {
-    setBlacklistText(val);
-    const list = parseWordList(val);
-    setBlacklist(new Set(list));
-    localStorage.setItem(BLACKLIST_KEY, JSON.stringify(list));
-  };
-
-  const findExistingByUrl = (target: string): string | null => {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)!;
-      if (key.startsWith(STORAGE_PREFIX)) {
-        const stored = localStorage.getItem(key);
-        if (stored === target) {
-          return key.slice(STORAGE_PREFIX.length);
-        }
+  const findExistingByUrl = (normalizedUrl: string): string | null => {
+    const keys = Object.keys(localStorage);
+    for (const key of keys) {
+      if (!key.startsWith(STORAGE_PREFIX)) continue;
+      const value = localStorage.getItem(key);
+      if (value === normalizedUrl) {
+        return key.slice(STORAGE_PREFIX.length);
       }
     }
     return null;
   };
 
-  const isWordUsed = (w: string) => !!localStorage.getItem(`${STORAGE_PREFIX}${w}`);
+  const isWordUsed = (word: string): boolean => {
+    return localStorage.getItem(`${STORAGE_PREFIX}${word}`) !== null;
+  };
 
-  const pickMemorable = (candidates: string[]): string | null => {
-    let best: string | null = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-    for (const w of candidates) {
-      const lw = w.toLowerCase();
-      if (blacklist.has(lw)) continue;
-      if (isWordUsed(lw)) continue;
-      const s = scoreWord(lw);
-      if (s < bestScore) {
-        best = lw;
-        bestScore = s;
-        if (s <= 4) break;
-      }
+  const pickMemorable = (wordList: string[]): string | null => {
+    const available = wordList.filter((w) => !isWordUsed(w));
+    if (available.length === 0) return null;
+    
+    const scored = available.map((word) => ({
+      word,
+      score: scoreWord(word),
+    }));
+    scored.sort((a, b) => b.score - a.score);
+    
+    const topTier = scored.slice(0, Math.min(10, Math.ceil(scored.length * 0.1)));
+    const randomIndex = Math.floor(Math.random() * topTier.length);
+    return topTier[randomIndex].word;
+  };
+
+  useEffect(() => {
+    const saved = localStorage.getItem(LIST_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setCustomList(parsed);
+      } catch {}
     }
-    return best;
+  }, []);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(BLACKLIST_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setBlacklist(new Set(parsed));
+          setBlacklistText(parsed.join(", "));
+        }
+      } catch {}
+    }
+  }, []);
+
+  const uploadCustomList = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      if (!content) return;
+      
+      const words = parseWordList(content);
+      setCustomList(words);
+      localStorage.setItem(LIST_KEY, JSON.stringify(words));
+      toast({ title: "Custom list uploaded", description: `Loaded ${words.length} words` });
+    };
+    reader.readAsText(file);
+  };
+
+  const updateBlacklist = () => {
+    const words = blacklistText
+      .split(/[,\\n\\t]/)
+      .map((w) => w.trim().toLowerCase())
+      .filter((w) => w.length > 0);
+    
+    setBlacklist(new Set(words));
+    localStorage.setItem(BLACKLIST_KEY, JSON.stringify(words));
+    toast({ title: "Blacklist updated", description: `${words.length} words blacklisted` });
   };
 
   const generateMapping = async () => {
-    if (!visibility) {
-      toast({ title: "Select visibility", description: "Choose Private or Public to continue." });
+    if (!url.trim()) {
+      toast({ title: "Missing URL", description: "Please enter a URL first." });
       return;
     }
-    const isValid = validateUrl(url);
-    if (!isValid) {
-      toast({ title: "Invalid URL", description: "Please enter a valid http(s) URL." });
+    
+    const normalized = normalizeUrl(url.trim());
+    if (!validateUrl(normalized)) {
+      toast({ title: "Invalid URL", description: "Please enter a valid URL." });
       return;
     }
-    const normalized = normalizeUrl(url);
+    
+    // Check if URL already has a word
     const existing = findExistingByUrl(normalized);
     if (existing) {
       setWord(existing);
@@ -225,11 +227,12 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
       const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
       const best = pickMemorable(filtered);
       if (!best) {
-        toast({ title: "Try again", description: "Couldn't find a free word. Please try again." });
+        toast({ title: "No words available", description: "All words are taken or blacklisted." });
         return;
       }
       candidate = best;
     }
+    
     try {
       if (!user) {
         toast({ title: "Not signed in", description: "Please sign in to save your word.", variant: "destructive" });
@@ -259,10 +262,14 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
 
   const copyWord = async () => {
     if (!word) return;
-    await navigator.clipboard.writeText(word);
-    setCopied(true);
-    toast({ title: "Copied", description: `\"${word}\" copied to clipboard.` });
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(word);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast({ title: "Copied!", description: `"${word}" copied to clipboard` });
+    } catch {
+      toast({ title: "Copy failed", description: "Please copy manually" });
+    }
   };
 
   const goResolve = () => {
@@ -298,183 +305,192 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
             </p>
           </header>
 
-        <section className="grid md:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Create a word</CardTitle>
-              <CardDescription>Paste a URL and get a word back.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Input
-                  placeholder="example.com/some/long/link"
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  aria-label="URL"
-                />
-                <Button variant="hero" onClick={generateMapping} aria-label="Generate word">
-                  Generate
-                </Button>
-              </div>
-              <div className="space-y-2">
-                <Label>Visibility</Label>
-                <RadioGroup
-                  value={visibility}
-                  onValueChange={(v) => setVisibility(v as "public" | "private")}
-                  className="flex items-center gap-6"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="public" id="vis-public" />
-                    <Label htmlFor="vis-public">Public</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="private" id="vis-private" />
-                    <Label htmlFor="vis-private">Private</Label>
-                  </div>
-                </RadioGroup>
-                <p className="text-xs text-muted-foreground">Select one. Private words won’t appear in Recent.</p>
-              </div>
-
-              <Collapsible open={advOpen} onOpenChange={setAdvOpen}>
-                <CollapsibleTrigger asChild>
-                  <Button variant="outline" className="mt-2" aria-expanded={advOpen}>
-                    Advanced options
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="mt-4 space-y-4">
+          <div className="grid gap-8 lg:grid-cols-2">
+            {/* Create a word */}
+            <section>
+              <Card className="h-fit">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Link2 className="w-5 h-5" />
+                    Create a word
+                  </CardTitle>
+                  <CardDescription>
+                    Transform your long URL into a memorable word
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="custom-word">Custom word</Label>
+                    <Label htmlFor="url">URL</Label>
                     <Input
-                      id="custom-word"
-                      placeholder="Type your own word (optional)"
-                      value={customWord}
-                      onChange={(e) => setCustomWord(e.target.value)}
+                      id="url"
+                      type="url"
+                      placeholder="https://example.com/very/long/path"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && generateMapping()}
                     />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="language">Language</Label>
-                    <Select value={language} onValueChange={(v) => setLanguage(v as LanguageCode)}>
-                      <SelectTrigger id="language" className="w-full">
-                        <SelectValue placeholder="Select language" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LANGUAGES.map((lang) => (
-                          <SelectItem key={lang.code} value={lang.code}>
-                            {lang.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Visibility</Label>
+                    <RadioGroup value={visibility} onValueChange={(value) => setVisibility(value as "public" | "private" | "")}>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="public" id="public" />
+                        <Label htmlFor="public">Public (appears in recent words)</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="private" id="private" />
+                        <Label htmlFor="private">Private (only you can see it)</Label>
+                      </div>
+                    </RadioGroup>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="word-list">Upload custom word list (.txt or .csv)</Label>
-                    <input
-                      id="word-list"
-                      type="file"
-                      accept=".txt,.csv"
-                      onChange={(e) => handleListUpload(e.target.files?.[0])}
-                      className="block w-full text-sm"
-                    />
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">
-                        {customList.length ? `Using uploaded list (${customList.length} words)` : "No custom list uploaded"}
-                      </p>
-                      {customList.length > 0 && (
-                        <Button variant="ghost" size="sm" onClick={clearCustomList}>
-                          Clear
+
+                  <Collapsible open={advOpen} onOpenChange={setAdvOpen}>
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" size="sm" className="w-full justify-between">
+                        Advanced options
+                        <ArrowRight className={`w-4 h-4 transition-transform ${advOpen ? "rotate-90" : ""}`} />
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="custom-word">Custom word (optional)</Label>
+                        <Input
+                          id="custom-word"
+                          placeholder="myword"
+                          value={customWord}
+                          onChange={(e) => setCustomWord(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="language">Language</Label>
+                        <Select value={language} onValueChange={(v) => setLanguage(v as LanguageCode)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(LANGUAGES).map(([code, name]) => (
+                              <SelectItem key={code} value={code}>
+                                {String(name)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="custom-list">Upload custom word list (optional)</Label>
+                        <Input
+                          id="custom-list"
+                          type="file"
+                          accept=".txt,.csv"
+                          onChange={uploadCustomList}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {customList.length > 0 ? `Using ${customList.length} custom words` : "Using default word list"}
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="blacklist">Blacklist (comma-separated)</Label>
+                        <Textarea
+                          id="blacklist"
+                          placeholder="word1, word2, word3"
+                          value={blacklistText}
+                          onChange={(e) => setBlacklistText(e.target.value)}
+                          className="h-20"
+                        />
+                        <Button size="sm" variant="outline" onClick={updateBlacklist}>
+                          Update blacklist ({blacklist.size} words)
                         </Button>
-                      )}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+
+                  <Button onClick={generateMapping} className="w-full" disabled={!url.trim() || !visibility}>
+                    Generate word
+                  </Button>
+
+                  {word && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Your word:</p>
+                          <p className="text-2xl font-bold">{word}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Share: {origin}/w/{word}
+                          </p>
+                        </div>
+                        <Button onClick={copyWord} variant="outline" size="icon">
+                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+
+            {/* Resolve a word */}
+            <section>
+              <Card className="h-fit">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ArrowRight className="w-5 h-5" />
+                    Resolve a word
+                  </CardTitle>
+                  <CardDescription>
+                    Enter a word to get its original URL
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="blacklist">Word blacklist (comma or newline separated)</Label>
-                    <Textarea
-                      id="blacklist"
-                      placeholder="e.g., test, sample, demo"
-                      value={blacklistText}
-                      onChange={(e) => handleBlacklistTextChange(e.target.value)}
-                      className="min-h-[90px]"
+                    <Label htmlFor="word-input">Word</Label>
+                    <Input
+                      id="word-input"
+                      placeholder="myword"
+                      value={resWord}
+                      onChange={(e) => setResWord(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && goResolve()}
                     />
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
+                  <Button onClick={goResolve} className="w-full" disabled={!resWord.trim()}>
+                    Go to URL
+                  </Button>
+                </CardContent>
+              </Card>
 
-              {word && (
-                <div className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Your word</p>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg font-semibold select-all">{word}</span>
-                      <button
-                        aria-label="Copy word"
-                        onClick={copyWord}
-                        className="inline-flex items-center justify-center rounded-md border px-2 py-1 text-sm hover:bg-accent transition-colors"
-                      >
-                        {copied ? <Check /> : <Copy />}
-                      </button>
+              {/* Recent words */}
+              {recent.length > 0 && (
+                <Card className="mt-8">
+                  <CardHeader>
+                    <CardTitle>Recent words</CardTitle>
+                    <CardDescription>Your recently created public words</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {recent.map((item) => (
+                        <div key={item.word} className="flex items-center justify-between p-2 hover:bg-muted rounded-md">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{item.word}</p>
+                            <p className="text-sm text-muted-foreground truncate">{item.url}</p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => window.open(`/w/${item.word}`, '_blank')}
+                          >
+                            <ArrowRight className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2 break-all">
-                      Shareable resolver link: <span className="font-medium">{origin}/w/{word}</span>
-                    </p>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
               )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Resolve a word</CardTitle>
-              <CardDescription>Open the original link from a word.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Enter word"
-                  value={resWord}
-                  onChange={(e) => setResWord(e.target.value)}
-                  aria-label="Word"
-                />
-                <Button variant="outline" onClick={goResolve} aria-label="Resolve word">
-                  Go <ArrowRight />
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground flex items-center gap-2">
-                <Link2 className="h-4 w-4" /> Anyone with the word can retrieve the link on this device.
-              </p>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section aria-live="polite" className="mt-10">
-          <h2 className="text-lg font-semibold mb-3">Recent words</h2>
-          {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No words yet. Create one above!</p>
-          ) : (
-            <ul className="divide-y border rounded-md">
-              {recent.map((item) => (
-                <li key={item.word} className="p-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <a href={`/w/${encodeURIComponent(item.word)}`} className="font-medium text-primary underline-offset-4 hover:underline">
-                        {item.word}
-                      </a>
-                      <span className="text-xs text-muted-foreground">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString() : ""}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">{item.url}</p>
-                  </div>
-                  <a
-                    href={`/w/${encodeURIComponent(item.word)}`}
-                    className="shrink-0 inline-flex items-center justify-center rounded-md border px-2 py-1 text-sm hover:bg-accent transition-colors"
-                    aria-label={`Open link for ${item.word}`}
-                  >
-                    Open
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            </section>
+          </div>
         </div>
       </div>
     </main>
@@ -482,4 +498,3 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
 };
 
 export default Index;
-
