@@ -18,14 +18,14 @@ All colors MUST be HSL.
     --popover-foreground: 222.2 84% 4.9%;
 
     /* Brand tokens */
-    --brand-start: 258 90% 66%;
-    --brand-end: 291 84% 63%;
+    --brand-start: 315 85% 65%;
+    --brand-end: 280 85% 70%;
 
-    --primary: 247 43% 23%;
+    --primary: 315 85% 65%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 320 15% 95%;
+    --secondary-foreground: 222.2 84% 4.9%;
 
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;

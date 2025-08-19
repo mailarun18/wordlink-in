@@ -7,12 +7,13 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Copy, Check, Link2, ArrowRight } from "lucide-react";
+import { Copy, Check, Link2, ArrowRight, LogIn, LogOut } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord, parseWordList } from "@/lib/word-utils";
 import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 const STORAGE_PREFIX = "wlx:";
 const META_PREFIX = "wlx-meta:";
 const LIST_KEY = "wlx:list";
@@ -60,6 +61,8 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
   const [customList, setCustomList] = useState<string[]>([]);
   const [blacklist, setBlacklist] = useState<Set<string>>(new Set());
   const [blacklistText, setBlacklistText] = useState("");
+  const [user, setUser] = useState<any>(null);
+  const navigate = useNavigate();
   const origin = useMemo(() => window.location.origin, []);
 
   useEffect(() => {
@@ -70,7 +73,20 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
       }
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    
+    // Check auth status
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -215,7 +231,6 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
       candidate = best;
     }
     try {
-      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast({ title: "Not signed in", description: "Please sign in to save your word.", variant: "destructive" });
         return;
@@ -255,17 +270,33 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
     window.location.href = `/w/${encodeURIComponent(resWord.trim())}`;
   };
 
+  const handleAuth = async () => {
+    if (user) {
+      await supabase.auth.signOut();
+    } else {
+      navigate('/auth');
+    }
+  };
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-3xl">
-        <header className="text-center mb-10">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight bg-[linear-gradient(135deg,hsl(var(--brand-start)),hsl(var(--brand-end)))] bg-clip-text text-transparent">
-            Word Link Exchanger
-          </h1>
-          <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-            Exchange any URL for a memorable word. Share the word to retrieve the link later.
-          </p>
-        </header>
+    <main className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 dark:from-gray-900 dark:to-gray-800 px-4">
+      <div className="flex justify-end pt-4 pb-2">
+        <Button onClick={handleAuth} variant="outline" className="flex items-center gap-2">
+          {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+          {user ? 'Sign Out' : 'Sign In'}
+        </Button>
+      </div>
+      
+      <div className="flex items-center justify-center min-h-[calc(100vh-80px)]">
+        <div className="w-full max-w-3xl">
+          <header className="text-center mb-10">
+            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight bg-[linear-gradient(135deg,hsl(var(--brand-start)),hsl(var(--brand-end)))] bg-clip-text text-transparent">
+              Word Link Exchanger
+            </h1>
+            <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
+              Exchange any URL for a memorable word. Share the word to retrieve the link later.
+            </p>
+          </header>
 
         <section className="grid md:grid-cols-2 gap-6">
           <Card>
@@ -444,6 +475,7 @@ const [visibility, setVisibility] = useState<"public" | "private" | "">("");
             </ul>
           )}
         </section>
+        </div>
       </div>
     </main>
   );
