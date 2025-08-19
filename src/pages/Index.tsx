@@ -234,27 +234,33 @@ const Index = () => {
     }
     
     try {
-      if (!user) {
-        toast({ title: "Not signed in", description: "Please sign in to save your word.", variant: "destructive" });
-        return;
+      // Save to database if user is authenticated
+      if (user) {
+        const { error } = await supabase.from("word_links").insert({
+          user_id: user.id,
+          word: candidate,
+          url: normalized,
+          visibility: visibility as any,
+          language: language as any,
+        });
+        if (error) {
+          toast({ title: "Save failed", description: error.message, variant: "destructive" });
+          return;
+        }
       }
-      const { error } = await supabase.from("word_links").insert({
-        user_id: user.id,
-        word: candidate,
-        url: normalized,
-        visibility: visibility as any,
-        language: language as any,
-      });
-      if (error) {
-        toast({ title: "Save failed", description: error.message, variant: "destructive" });
-        return;
-      }
+      
+      // Always save to localStorage for local access
       localStorage.setItem(`${STORAGE_PREFIX}${candidate}`, normalized);
       localStorage.setItem(`${META_PREFIX}${candidate}`, JSON.stringify({ createdAt: Date.now(), visibility, language }));
       setWord(candidate);
       setCopied(false);
       setRecent(loadRecent());
-      toast({ title: "Word created", description: `Share this word: ${candidate} (${visibility})` });
+      
+      const saveLocation = user ? "database and locally" : "locally only";
+      toast({ 
+        title: "Word created", 
+        description: `Share this word: ${candidate} (saved ${saveLocation})${!user ? " - Sign in to edit later" : ""}` 
+      });
     } catch (e: any) {
       toast({ title: "Unexpected error", description: e?.message || "Please try again.", variant: "destructive" });
     }
