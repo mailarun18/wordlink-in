@@ -18,20 +18,20 @@ All colors MUST be HSL.
     --popover-foreground: 222.2 84% 4.9%;
 
     /* Brand tokens */
-    --brand-start: 315 85% 65%;
-    --brand-end: 280 85% 70%;
+    --brand-start: 220 25% 25%;
+    --brand-end: 215 30% 35%;
 
-    --primary: 315 85% 65%;
+    --primary: 220 25% 25%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 320 15% 95%;
-    --secondary-foreground: 222.2 84% 4.9%;
+    --secondary: 215 20% 92%;
+    --secondary-foreground: 220 25% 25%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 215 25% 96%;
+    --muted-foreground: 215 15% 45%;
 
-    --accent: 258 90% 98%;
-    --accent-foreground: 247 43% 23%;
+    --accent: 215 25% 95%;
+    --accent-foreground: 220 25% 25%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
@@ -73,11 +73,11 @@ All colors MUST be HSL.
     --popover-foreground: 210 40% 98%;
 
     /* Brand tokens */
-    --brand-start: 258 88% 72%;
-    --brand-end: 291 82% 70%;
+    --brand-start: 215 30% 60%;
+    --brand-end: 220 25% 70%;
 
     --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary-foreground: 220 25% 15%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
@@ -85,7 +85,7 @@ All colors MUST be HSL.
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 258 30% 18%;
+    --accent: 220 25% 20%;
     --accent-foreground: 210 40% 98%;
 
     --destructive: 0 62.8% 30.6%;
