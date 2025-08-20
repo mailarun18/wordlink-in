@@ -11,10 +11,9 @@ import { Copy, Check, Link2, ArrowRight } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
-import { scoreWord, parseWordList } from "@/lib/word-utils";
+import { scoreWord } from "@/lib/word-utils";
 import { supabase } from "@/integrations/supabase/client";
 
-const LIST_KEY = "wlx:list";
 const BLACKLIST_KEY = "wlx:blacklist";
 
 type RecentItem = { 
@@ -35,7 +34,7 @@ const Index = () => {
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [customWord, setCustomWord] = useState("");
   const [advOpen, setAdvOpen] = useState(false);
-  const [customList, setCustomList] = useState<string[]>([]);
+  
   const [blacklist, setBlacklist] = useState<Set<string>>(new Set());
   const [blacklistText, setBlacklistText] = useState("");
   const origin = useMemo(() => window.location.origin, []);
@@ -138,15 +137,6 @@ const Index = () => {
     return null;
   };
 
-  useEffect(() => {
-    const saved = localStorage.getItem(LIST_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setCustomList(parsed);
-      } catch {}
-    }
-  }, []);
 
   useEffect(() => {
     const saved = localStorage.getItem(BLACKLIST_KEY);
@@ -161,22 +151,6 @@ const Index = () => {
     }
   }, []);
 
-  const uploadCustomList = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      if (!content) return;
-      
-      const words = parseWordList(content);
-      setCustomList(words);
-      localStorage.setItem(LIST_KEY, JSON.stringify(words));
-      toast({ title: "Custom list uploaded", description: `Loaded ${words.length} words` });
-    };
-    reader.readAsText(file);
-  };
 
   const updateBlacklist = () => {
     const words = blacklistText
@@ -224,7 +198,7 @@ const Index = () => {
         return;
       }
     } else {
-      const baseList = (customList.length ? customList : (WORD_LISTS[language] ?? WORDS));
+      const baseList = WORD_LISTS[language] ?? WORDS;
       const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
       const best = await pickMemorable(filtered);
       if (!best) {
@@ -357,26 +331,13 @@ const Index = () => {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {Object.entries(LANGUAGES).map(([code, name]) => (
-                              <SelectItem key={code} value={code}>
-                                {String(name)}
+                            {LANGUAGES.map((lang) => (
+                              <SelectItem key={lang.code} value={lang.code}>
+                                {lang.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="custom-list">Upload custom word list (optional)</Label>
-                        <Input
-                          id="custom-list"
-                          type="file"
-                          accept=".txt,.csv"
-                          onChange={uploadCustomList}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {customList.length > 0 ? `Using ${customList.length} custom words` : "Using default word list"}
-                        </p>
                       </div>
 
                       <div className="space-y-2">
