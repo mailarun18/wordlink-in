@@ -32,7 +32,7 @@ const WordResolve = () => {
 
       const { data, error } = await supabase
         .from("word_links")
-        .select("url")
+        .select("url, expiry_date")
         .eq("word", word)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -42,14 +42,22 @@ const WordResolve = () => {
       if (error || !data) {
         setError("Word not found or not accessible.");
       } else {
-        setUrl(data.url);
-        // Cache locally for faster future resolves
-        localStorage.setItem(key, data.url);
-        setTimeout(() => {
-          try {
-            window.location.assign(data.url);
-          } catch {}
-        }, 1500);
+        // Check if link has expired
+        const now = new Date();
+        const expiryDate = new Date(data.expiry_date);
+        
+        if (expiryDate < now) {
+          setError("This word has expired and is no longer valid.");
+        } else {
+          setUrl(data.url);
+          // Cache locally for faster future resolves
+          localStorage.setItem(key, data.url);
+          setTimeout(() => {
+            try {
+              window.location.assign(data.url);
+            } catch {}
+          }, 1500);
+        }
       }
       setLoading(false);
     };

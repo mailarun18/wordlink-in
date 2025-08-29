@@ -7,12 +7,17 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Copy, Check, Link2, ArrowRight } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Copy, Check, Link2, ArrowRight, CalendarIcon, LogOut, LogIn } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { WORDS } from "@/data/words";
 import { LANGUAGES, WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import type { User } from "@supabase/supabase-js";
 
 const BLACKLIST_KEY = "wlx:blacklist";
 
@@ -24,7 +29,11 @@ type RecentItem = {
   user_id?: string;
 };
 
-const Index = () => {
+interface IndexProps {
+  user: User | null;
+}
+
+const Index = ({ user }: IndexProps) => {
   const [url, setUrl] = useState("");
   const [word, setWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -34,6 +43,7 @@ const Index = () => {
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [customWord, setCustomWord] = useState("");
   const [advOpen, setAdvOpen] = useState(false);
+  const [expiryDate, setExpiryDate] = useState<Date>();
   
   const [blacklist, setBlacklist] = useState<Set<string>>(new Set());
   const [blacklistText, setBlacklistText] = useState("");
@@ -163,6 +173,22 @@ const Index = () => {
     toast({ title: "Blacklist updated", description: `${words.length} words blacklisted` });
   };
 
+  const generateAnonymousWord = (wordList: string[]): string => {
+    // For anonymous users: generate combination of 2-3 words with spaces, no numbers
+    const filtered = wordList.filter((w) => !blacklist.has(w.toLowerCase()) && !/\d/.test(w));
+    const numWords = Math.floor(Math.random() * 2) + 2; // 2 or 3 words
+    const selectedWords: string[] = [];
+    
+    for (let i = 0; i < numWords; i++) {
+      if (filtered.length === 0) break;
+      const randomIndex = Math.floor(Math.random() * filtered.length);
+      selectedWords.push(filtered[randomIndex]);
+      filtered.splice(randomIndex, 1); // Remove to avoid duplicates
+    }
+    
+    return selectedWords.join(" ");
+  };
+
   const generateMapping = async () => {
     if (!url.trim()) {
       toast({ title: "Missing URL", description: "Please enter a URL first." });
@@ -199,23 +225,41 @@ const Index = () => {
       }
     } else {
       const baseList = WORD_LISTS[language] ?? WORDS;
-      const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
-      const best = await pickMemorable(filtered);
-      if (!best) {
-        toast({ title: "No words available", description: "All words are taken or blacklisted." });
-        return;
+      
+      if (user) {
+        // Logged-in users: single word (can include numbers)
+        const filtered = baseList.filter((w) => !blacklist.has(w.toLowerCase()));
+        const best = await pickMemorable(filtered);
+        if (!best) {
+          toast({ title: "No words available", description: "All words are taken or blacklisted." });
+          return;
+        }
+        candidate = best;
+      } else {
+        // Anonymous users: combination of words (no numbers)
+        candidate = generateAnonymousWord(baseList);
+        // Check if combination is already used
+        const used = await isWordUsed(candidate);
+        if (used) {
+          // Try again with different combination
+          candidate = generateAnonymousWord(baseList);
+        }
       }
-      candidate = best;
     }
     
+    // Calculate expiry date
+    const calculatedExpiryDate = user 
+      ? (expiryDate || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year default for logged-in users
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days for anonymous users
+    
     try {
-      // Save to database for anonymous users
       const { error } = await supabase.from("word_links").insert({
-        user_id: null,
+        user_id: user?.id || null,
         word: candidate,
         url: normalized,
         visibility: visibility as any,
         language: language as any,
+        expiry_date: calculatedExpiryDate.toISOString(),
       });
       
       if (error) {
@@ -227,9 +271,13 @@ const Index = () => {
       setCopied(false);
       loadRecent();
       
+      const expiryText = user 
+        ? `Expires: ${format(calculatedExpiryDate, "PPP")}`
+        : "Expires in 7 days";
+      
       toast({ 
         title: "Word created", 
-        description: `Share this word: ${candidate}` 
+        description: `Share this word: ${candidate}. ${expiryText}` 
       });
     } catch (e: any) {
       toast({ title: "Unexpected error", description: e?.message || "Please try again.", variant: "destructive" });
@@ -253,17 +301,56 @@ const Index = () => {
     window.location.href = `/w/${encodeURIComponent(resWord.trim())}`;
   };
 
+  const handleSignOut = async () => {
+    try {
+      await supabase.auth.signOut();
+      toast({ title: "Signed out", description: "You have been signed out successfully" });
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 dark:from-gray-900 dark:to-gray-800 px-4">
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-full max-w-3xl">
           <header className="text-center mb-10">
+            <div className="flex justify-between items-start mb-6">
+              <div className="flex-1"></div>
+              <div className="flex items-center gap-2">
+                {user ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">
+                      Welcome, {user.email}
+                    </span>
+                    <Button variant="outline" size="sm" onClick={handleSignOut}>
+                      <LogOut className="w-4 h-4 mr-1" />
+                      Sign Out
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => window.location.href = '/auth'}>
+                    <LogIn className="w-4 h-4 mr-1" />
+                    Sign In
+                  </Button>
+                )}
+              </div>
+            </div>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight bg-[linear-gradient(135deg,hsl(var(--brand-start)),hsl(var(--brand-end)))] bg-clip-text text-transparent">
               Word Link Exchanger
             </h1>
             <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
               Exchange any URL for a memorable word. Share the word to retrieve the link later.
             </p>
+            {user ? (
+              <p className="mt-2 text-sm text-green-600 dark:text-green-400">
+                ✓ Logged in: Single words with up to 1 year validity
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-orange-600 dark:text-orange-400">
+                Anonymous: Word combinations with 7-day validity
+              </p>
+            )}
           </header>
 
           <div className="grid gap-8 lg:grid-cols-2">
@@ -339,6 +426,42 @@ const Index = () => {
                           </SelectContent>
                         </Select>
                       </div>
+
+                      {user && (
+                        <div className="space-y-2">
+                          <Label htmlFor="expiry-date">Expiry Date (optional)</Label>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                id="expiry-date"
+                                variant="outline"
+                                className={cn(
+                                  "w-full justify-start text-left font-normal",
+                                  !expiryDate && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {expiryDate ? format(expiryDate, "PPP") : <span>Pick expiry date (max 1 year)</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={expiryDate}
+                                onSelect={setExpiryDate}
+                                disabled={(date) =>
+                                  date < new Date() || date > new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                                }
+                                initialFocus
+                                className={cn("p-3 pointer-events-auto")}
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <p className="text-xs text-muted-foreground">
+                            If not set, defaults to 1 year from now
+                          </p>
+                        </div>
+                      )}
 
                       <div className="space-y-2">
                         <Label htmlFor="blacklist">Blacklist (comma-separated)</Label>

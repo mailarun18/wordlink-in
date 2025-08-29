@@ -59,6 +59,7 @@ export type Database = {
       word_links: {
         Row: {
           created_at: string
+          expiry_date: string | null
           id: string
           language: Database["public"]["Enums"]["language_code"]
           updated_at: string
@@ -69,6 +70,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          expiry_date?: string | null
           id?: string
           language?: Database["public"]["Enums"]["language_code"]
           updated_at?: string
@@ -79,6 +81,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          expiry_date?: string | null
           id?: string
           language?: Database["public"]["Enums"]["language_code"]
           updated_at?: string
