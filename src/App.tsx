@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { applyRandomColors } from "@/utils/colorGenerator";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import WordResolve from "./pages/WordResolve";
@@ -18,6 +19,9 @@ const App = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Apply random colors on app load
+    applyRandomColors();
+    
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
