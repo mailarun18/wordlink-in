@@ -31,11 +31,7 @@ const WordResolve = () => {
       }
 
       const { data, error } = await supabase
-        .from("word_links")
-        .select("url, expiry_date")
-        .eq("word", word)
-        .order("created_at", { ascending: false })
-        .limit(1)
+        .rpc("resolve_public_word", { p_word: word })
         .maybeSingle();
 
       if (canceled) return;

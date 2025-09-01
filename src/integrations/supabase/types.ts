@@ -97,7 +97,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      find_public_word_by_url: {
+        Args: { p_url: string }
+        Returns: string
+      }
+      get_recent_public_words: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          url: string
+          visibility: Database["public"]["Enums"]["visibility"]
+          word: string
+        }[]
+      }
+      is_public_word_used: {
+        Args: { p_word: string }
+        Returns: boolean
+      }
+      resolve_public_word: {
+        Args: { p_word: string }
+        Returns: {
+          expiry_date: string
+          url: string
+        }[]
+      }
     }
     Enums: {
       language_code: "en" | "es" | "fr" | "de"

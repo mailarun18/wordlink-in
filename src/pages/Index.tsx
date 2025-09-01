@@ -25,8 +25,7 @@ type RecentItem = {
   word: string; 
   url: string; 
   created_at: string; 
-  visibility: string; 
-  user_id?: string;
+  visibility: string;
 };
 
 interface IndexProps {
@@ -52,11 +51,7 @@ const Index = ({ user }: IndexProps) => {
   const loadRecent = async () => {
     try {
       const { data, error } = await supabase
-        .from("word_links")
-        .select("word, url, created_at, visibility, user_id")
-        .eq("visibility", "public")
-        .order("created_at", { ascending: false })
-        .limit(10);
+        .rpc("get_recent_public_words", { p_limit: 10 });
       
       if (error) {
         console.error("Error loading recent words:", error);
@@ -93,16 +88,13 @@ const Index = ({ user }: IndexProps) => {
   const findExistingByUrl = async (normalizedUrl: string): Promise<string | null> => {
     try {
       const { data, error } = await supabase
-        .from("word_links")
-        .select("word")
-        .eq("url", normalizedUrl)
-        .limit(1);
+        .rpc("find_public_word_by_url", { p_url: normalizedUrl });
       
-      if (error || !data || data.length === 0) {
+      if (error) {
         return null;
       }
       
-      return data[0].word;
+      return data;
     } catch (error) {
       console.error("Error finding existing word:", error);
       return null;
@@ -112,17 +104,14 @@ const Index = ({ user }: IndexProps) => {
   const isWordUsed = async (word: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase
-        .from("word_links")
-        .select("word")
-        .eq("word", word)
-        .limit(1);
+        .rpc("is_public_word_used", { p_word: word });
       
       if (error) {
         console.error("Error checking word:", error);
         return false;
       }
       
-      return data && data.length > 0;
+      return data === true;
     } catch (error) {
       console.error("Error checking word:", error);
       return false;
