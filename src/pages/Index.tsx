@@ -26,6 +26,7 @@ type RecentItem = {
   url: string; 
   created_at: string; 
   visibility: string;
+  expiry_date: string;
 };
 
 interface IndexProps {
@@ -534,21 +535,35 @@ const Index = ({ user }: IndexProps) => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
-                      {recent.map((item) => (
-                        <div key={item.word} className="flex items-center justify-between p-2 hover:bg-muted rounded-md">
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{item.word}</p>
-                            <p className="text-sm text-muted-foreground truncate">{item.url}</p>
+                      {recent.map((item) => {
+                        // Anonymous links typically have multiple words (spaces)
+                        const isAnonymous = item.word.includes(' ');
+                        return (
+                          <div key={item.word} className="flex items-center justify-between p-2 hover:bg-muted rounded-md">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">{item.word}</p>
+                              <p className="text-sm text-muted-foreground truncate">{item.url}</p>
+                              <div className="flex flex-col gap-1 mt-1">
+                                <p className="text-xs text-muted-foreground">
+                                  Created: {format(new Date(item.created_at), "PPp")}
+                                </p>
+                                {isAnonymous && (
+                                  <p className="text-xs text-muted-foreground">
+                                    Expires: {format(new Date(item.expiry_date), "PPp")}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => window.open(`/w/${item.word}`, '_blank')}
+                            >
+                              <ArrowRight className="w-4 h-4" />
+                            </Button>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => window.open(`/w/${item.word}`, '_blank')}
-                          >
-                            <ArrowRight className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </CardContent>
                 </Card>
