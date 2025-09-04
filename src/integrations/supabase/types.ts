@@ -105,8 +105,9 @@ export type Database = {
         Args: { p_limit?: number }
         Returns: {
           created_at: string
+          expiry_date: string
           url: string
-          visibility: Database["public"]["Enums"]["visibility"]
+          visibility: string
           word: string
         }[]
       }
