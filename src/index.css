@@ -17,20 +17,20 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    /* Brand tokens - Bold & Vibrant */
-    --brand-start: 270 85% 60%;
-    --brand-end: 300 90% 70%;
+    /* Lovable-inspired Brand tokens */
+    --brand-start: 220 100% 70%;
+    --brand-end: 340 100% 80%;
 
-    --primary: 270 85% 60%;
+    --primary: 267 84% 81%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 45 95% 55%;
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 210 100% 85%;
+    --secondary-foreground: 220 50% 20%;
 
-    --muted: 200 80% 95%;
-    --muted-foreground: 220 25% 35%;
+    --muted: 220 20% 97%;
+    --muted-foreground: 220 20% 50%;
 
-    --accent: 15 90% 65%;
+    --accent: 340 85% 75%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
@@ -72,21 +72,21 @@ All colors MUST be HSL.
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    /* Brand tokens - Bold & Vibrant Dark Mode */
-    --brand-start: 270 85% 70%;
-    --brand-end: 300 90% 80%;
+    /* Lovable-inspired Brand tokens - Dark Mode */
+    --brand-start: 220 100% 75%;
+    --brand-end: 340 100% 85%;
 
-    --primary: 270 85% 70%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 267 84% 85%;
+    --primary-foreground: 220 50% 10%;
 
-    --secondary: 45 95% 65%;
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 210 100% 90%;
+    --secondary-foreground: 220 50% 10%;
 
-    --muted: 220 30% 15%;
-    --muted-foreground: 200 20% 75%;
+    --muted: 220 30% 8%;
+    --muted-foreground: 220 20% 65%;
 
-    --accent: 15 90% 70%;
-    --accent-foreground: 0 0% 0%;
+    --accent: 340 85% 80%;
+    --accent-foreground: 220 50% 10%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;

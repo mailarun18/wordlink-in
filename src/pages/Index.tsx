@@ -301,7 +301,7 @@ const Index = ({ user }: IndexProps) => {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 dark:from-gray-900 dark:to-gray-800 px-4">
+    <main className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-50 to-pink-100 dark:from-gray-900 dark:via-gray-800 dark:to-purple-900 px-4">
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-full max-w-3xl">
           <header className="text-center mb-10">
