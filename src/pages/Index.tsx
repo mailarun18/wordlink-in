@@ -390,15 +390,17 @@ const Index = ({ user }: IndexProps) => {
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="custom-word">Custom word (optional)</Label>
-                        <Input
-                          id="custom-word"
-                          placeholder="myword"
-                          value={customWord}
-                          onChange={(e) => setCustomWord(e.target.value)}
-                        />
-                      </div>
+                      {user && (
+                        <div className="space-y-2">
+                          <Label htmlFor="custom-word">Custom word (optional)</Label>
+                          <Input
+                            id="custom-word"
+                            placeholder="myword"
+                            value={customWord}
+                            onChange={(e) => setCustomWord(e.target.value)}
+                          />
+                        </div>
+                      )}
 
                       <div className="space-y-2">
                         <Label htmlFor="language">Language</Label>
@@ -452,19 +454,21 @@ const Index = ({ user }: IndexProps) => {
                         </div>
                       )}
 
-                      <div className="space-y-2">
-                        <Label htmlFor="blacklist">Blacklist (comma-separated)</Label>
-                        <Textarea
-                          id="blacklist"
-                          placeholder="word1, word2, word3"
-                          value={blacklistText}
-                          onChange={(e) => setBlacklistText(e.target.value)}
-                          className="h-20"
-                        />
-                        <Button size="sm" variant="outline" onClick={updateBlacklist}>
-                          Update blacklist ({blacklist.size} words)
-                        </Button>
-                      </div>
+                      {user && (
+                        <div className="space-y-2">
+                          <Label htmlFor="blacklist">Blacklist (comma-separated)</Label>
+                          <Textarea
+                            id="blacklist"
+                            placeholder="word1, word2, word3"
+                            value={blacklistText}
+                            onChange={(e) => setBlacklistText(e.target.value)}
+                            className="h-20"
+                          />
+                          <Button size="sm" variant="outline" onClick={updateBlacklist}>
+                            Update blacklist ({blacklist.size} words)
+                          </Button>
+                        </div>
+                      )}
                     </CollapsibleContent>
                   </Collapsible>
 
