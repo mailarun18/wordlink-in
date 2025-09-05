@@ -326,6 +326,9 @@ const Index = ({ user }: IndexProps) => {
                 )}
               </div>
             </div>
+            <p className="text-lg font-medium text-muted-foreground mb-4">
+              wordlink.in (international)
+            </p>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight bg-[linear-gradient(135deg,hsl(var(--brand-start)),hsl(var(--brand-end)))] bg-clip-text text-transparent">
               Word Link Exchanger
             </h1>
