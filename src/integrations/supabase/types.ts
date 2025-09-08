@@ -115,6 +115,10 @@ export type Database = {
         Args: { p_word: string }
         Returns: boolean
       }
+      is_word_used: {
+        Args: { p_user_id?: string; p_visibility: string; p_word: string }
+        Returns: boolean
+      }
       resolve_public_word: {
         Args: { p_word: string }
         Returns: {

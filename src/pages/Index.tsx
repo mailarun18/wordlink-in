@@ -102,10 +102,14 @@ const Index = ({ user }: IndexProps) => {
     }
   };
 
-  const isWordUsed = async (word: string): Promise<boolean> => {
+  const isWordUsed = async (word: string, checkVisibility?: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase
-        .rpc("is_public_word_used", { p_word: word });
+        .rpc("is_word_used", { 
+          p_word: word, 
+          p_visibility: checkVisibility || visibility || "public",
+          p_user_id: user?.id || null
+        });
       
       if (error) {
         console.error("Error checking word:", error);
@@ -208,9 +212,10 @@ const Index = ({ user }: IndexProps) => {
         toast({ title: "Blacklisted word", description: "Please choose a different word." });
         return;
       }
-      const used = await isWordUsed(candidate);
+      const used = await isWordUsed(candidate, visibility);
       if (used) {
-        toast({ title: "Word taken", description: "Please choose a different word." });
+        const visibilityText = visibility === "private" ? "by you" : "globally";
+        toast({ title: "Word taken", description: `This word is already taken ${visibilityText}. Please choose a different word.` });
         return;
       }
     } else {
@@ -229,7 +234,7 @@ const Index = ({ user }: IndexProps) => {
         // Anonymous users: combination of words (no numbers)
         candidate = generateAnonymousWord(baseList);
         // Check if combination is already used
-        const used = await isWordUsed(candidate);
+        const used = await isWordUsed(candidate, "public");
         if (used) {
           // Try again with different combination
           candidate = generateAnonymousWord(baseList);
