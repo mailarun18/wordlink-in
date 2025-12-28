@@ -97,10 +97,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      find_public_word_by_url: {
-        Args: { p_url: string }
-        Returns: string
-      }
+      find_public_word_by_url: { Args: { p_url: string }; Returns: string }
       get_recent_public_words: {
         Args: { p_limit?: number }
         Returns: {
@@ -111,10 +108,7 @@ export type Database = {
           word: string
         }[]
       }
-      is_public_word_used: {
-        Args: { p_word: string }
-        Returns: boolean
-      }
+      is_public_word_used: { Args: { p_word: string }; Returns: boolean }
       is_word_used: {
         Args: { p_user_id?: string; p_visibility: string; p_word: string }
         Returns: boolean
