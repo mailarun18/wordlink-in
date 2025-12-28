@@ -19,9 +19,18 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Inter', 'system-ui', 'sans-serif'],
+				sans: ['Space Grotesk', 'system-ui', 'sans-serif'],
+				display: ['Space Grotesk', 'system-ui', 'sans-serif'],
 			},
 			colors: {
+				lime: {
+					DEFAULT: 'hsl(var(--lime))',
+					light: 'hsl(var(--lime-light))',
+				},
+				forest: {
+					DEFAULT: 'hsl(var(--forest))',
+					dark: 'hsl(var(--forest-dark))',
+				},
 				navy: {
 					DEFAULT: 'hsl(var(--navy))',
 					dark: 'hsl(var(--navy-dark))',
@@ -77,6 +86,12 @@ export default {
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
+				sm: 'calc(var(--radius) - 4px)',
+				xl: '1rem',
+				'2xl': '1.5rem',
+				'3xl': '2rem',
+				full: '9999px',
+			},
 				sm: 'calc(var(--radius) - 4px)',
 				xl: '1rem',
 				'2xl': '1.5rem',

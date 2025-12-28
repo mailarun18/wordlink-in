@@ -1,20 +1,24 @@
-import { Brain, Youtube, BarChart3 } from "lucide-react";
+import { Palette, Share2, BarChart3 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const features = [
   {
-    icon: Brain,
-    title: "Memorable Sharing",
-    description: "Replace ugly URLs with words people can actually remember. Perfect for podcasts, print, and verbal sharing.",
+    icon: Palette,
+    title: "Create and customize your WordLink in minutes",
+    description: "Connect all your content across social media, websites, stores and more in one link. Customize every detail to match your brand and drive more clicks.",
+    cta: "Get started for free",
   },
   {
-    icon: Youtube,
-    title: "Creator Friendly",
-    description: "Ideal for YouTube Shorts, TikTok bios, and Instagram. Share links in seconds without worrying about character limits.",
+    icon: Share2,
+    title: "Share your WordLink anywhere you like!",
+    description: "Add your unique WordLink URL to all the platforms and places you find your audience. Then use your QR code to drive your offline traffic back to your link.",
+    cta: "Get started for free",
   },
   {
     icon: BarChart3,
-    title: "Enterprise Analytics",
-    description: "Track clicks, geographic data, and referral sources. Get insights that matter for your business.",
+    title: "Analyze your audience and keep them engaged",
+    description: "Track your engagement over time, monitor revenue and learn what's converting your audience. Make informed updates on the fly to keep them coming back.",
+    cta: "Get started for free",
   },
 ];
 
@@ -22,31 +26,36 @@ export const FeaturesSection = () => {
   return (
     <section className="py-16 md:py-24">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Why WordLink?
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            The smarter way to share links across any platform
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto">
+        <div className="space-y-16 md:space-y-24">
           {features.map((feature, index) => (
             <div
               key={feature.title}
-              className="group bg-card rounded-2xl p-6 md:p-8 border border-border hover:border-primary/50 hover:shadow-lg transition-all duration-300 animate-slide-up"
-              style={{ animationDelay: `${0.1 * (index + 1)}s` }}
+              className={`flex flex-col ${index % 2 === 1 ? 'md:flex-row-reverse' : 'md:flex-row'} gap-8 md:gap-16 items-center`}
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5 group-hover:bg-primary/20 transition-colors">
-                <feature.icon className="w-6 h-6 text-primary" />
+              {/* Text content */}
+              <div className="flex-1 space-y-6">
+                <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight">
+                  {feature.title}
+                </h2>
+                <p className="text-lg text-foreground/80 max-w-lg">
+                  {feature.description}
+                </p>
+                <Button
+                  className="rounded-full px-8 py-6 text-base font-semibold bg-primary hover:bg-forest text-primary-foreground"
+                  onClick={() => (window.location.href = "/auth")}
+                >
+                  {feature.cta}
+                </Button>
               </div>
-              <h3 className="text-xl font-semibold text-foreground mb-3">
-                {feature.title}
-              </h3>
-              <p className="text-muted-foreground leading-relaxed">
-                {feature.description}
-              </p>
+              
+              {/* Image placeholder - rounded card */}
+              <div className="flex-1 w-full">
+                <div className="aspect-[4/3] bg-card rounded-3xl shadow-xl flex items-center justify-center overflow-hidden">
+                  <div className="w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center">
+                    <feature.icon className="w-12 h-12 text-primary" />
+                  </div>
+                </div>
+              </div>
             </div>
           ))}
         </div>

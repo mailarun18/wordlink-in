@@ -170,65 +170,63 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
 
   return (
     <div className="container mx-auto px-4 md:px-6">
-      <div className="max-w-3xl mx-auto">
-        <div className="bg-card rounded-2xl shadow-xl p-6 md:p-8 border border-border animate-slide-up" style={{ animationDelay: "0.2s" }}>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
-              <Input
-                type="url"
-                placeholder="Paste your long URL here..."
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-                className="h-14 text-base md:text-lg rounded-xl border-border bg-background px-5 focus-visible:ring-primary"
-              />
-            </div>
-            <Button
-              onClick={handleGenerate}
-              disabled={loading || !url.trim()}
-              className="h-14 px-8 text-base font-semibold rounded-xl bg-primary hover:bg-electric-light text-primary-foreground shadow-elegant transition-all duration-200 hover:scale-[1.02]"
-            >
-              {loading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  Generate
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </>
-              )}
-            </Button>
+      <div className="max-w-2xl">
+        <div className="flex flex-col sm:flex-row gap-3 animate-slide-up" style={{ animationDelay: "0.2s" }}>
+          <div className="flex-1">
+            <Input
+              type="url"
+              placeholder="wordlink.in/"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+              className="h-14 text-base md:text-lg rounded-full border-0 bg-card px-6 focus-visible:ring-2 focus-visible:ring-primary shadow-md"
+            />
           </div>
-
-          {generatedWords && (
-            <div className="mt-6 p-5 bg-muted rounded-xl animate-fade-in">
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-muted-foreground mb-1">Your memorable link:</p>
-                  <p className="text-xl md:text-2xl font-bold text-primary truncate">
-                    {generatedWords}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1 truncate">
-                    {window.location.origin}/w/{generatedWords}
-                  </p>
-                </div>
-                <Button
-                  onClick={handleCopy}
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 h-12 w-12 rounded-xl border-border hover:bg-primary hover:text-primary-foreground transition-colors"
-                >
-                  {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {!user && (
-            <p className="text-center text-sm text-muted-foreground mt-4">
-              <a href="/auth" className="text-primary hover:underline">Sign up</a> for single-word links with 1-year validity
-            </p>
-          )}
+          <Button
+            onClick={handleGenerate}
+            disabled={loading || !url.trim()}
+            className="h-14 px-8 text-base font-semibold rounded-full bg-primary hover:bg-forest text-primary-foreground shadow-lg transition-all duration-200 hover:scale-[1.02]"
+          >
+            {loading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <>
+                Get started for free
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </>
+            )}
+          </Button>
         </div>
+
+        {generatedWords && (
+          <div className="mt-6 p-5 bg-card rounded-2xl animate-fade-in shadow-lg">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-muted-foreground mb-1">Your memorable link:</p>
+                <p className="text-xl md:text-2xl font-bold text-primary truncate">
+                  {generatedWords}
+                </p>
+                <p className="text-sm text-muted-foreground mt-1 truncate">
+                  {window.location.origin}/w/{generatedWords}
+                </p>
+              </div>
+              <Button
+                onClick={handleCopy}
+                variant="secondary"
+                size="icon"
+                className="shrink-0 h-12 w-12 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors"
+              >
+                {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!user && (
+          <p className="text-sm text-foreground/70 mt-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
+            <a href="/auth" className="underline hover:text-foreground font-medium">Sign up</a> for single-word links with 1-year validity
+          </p>
+        )}
       </div>
     </div>
   );
