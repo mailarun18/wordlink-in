@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Copy, Check, Loader2, ArrowRight } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { WORDS } from "@/data/words";
 import { WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import type { User } from "@supabase/supabase-js";
+import { RetrieveSection } from "./RetrieveSection";
 
 interface ShortenerCardProps {
   user: User | null;
 }
 
 export const ShortenerCard = ({ user }: ShortenerCardProps) => {
+  const [activeTab, setActiveTab] = useState<"create" | "retrieve">("create");
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
-  const [generatedWords, setGeneratedWords] = useState<string | null>(null);
+  const [generatedWord, setGeneratedWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const normalizeUrl = (input: string): string => {
@@ -103,7 +104,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
     try {
       const existing = await findExistingByUrl(normalized);
       if (existing) {
-        setGeneratedWords(existing);
+        setGeneratedWord(existing);
         toast({ title: "Found existing", description: `Reusing: ${existing}` });
         setLoading(false);
         return;
@@ -147,7 +148,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         return;
       }
 
-      setGeneratedWords(candidate);
+      setGeneratedWord(candidate);
       toast({ title: "Created!", description: `Your word: ${candidate}` });
     } catch (e: any) {
       toast({ title: "Error", description: e?.message || "Please try again.", variant: "destructive" });
@@ -157,9 +158,9 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   };
 
   const handleCopy = async () => {
-    if (!generatedWords) return;
+    if (!generatedWord) return;
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/w/${generatedWords}`);
+      await navigator.clipboard.writeText(`wordlink.in/${generatedWord}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       toast({ title: "Copied!", description: "Link copied to clipboard" });
@@ -169,64 +170,79 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   };
 
   return (
-    <div className="container mx-auto px-4 md:px-6">
-      <div className="max-w-2xl">
-        <div className="flex flex-col sm:flex-row gap-3 animate-slide-up" style={{ animationDelay: "0.2s" }}>
-          <div className="flex-1">
-            <Input
-              type="url"
-              placeholder="wordlink.in/"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-              className="h-14 text-base md:text-lg rounded-full border-0 bg-card px-6 focus-visible:ring-2 focus-visible:ring-primary shadow-md"
-            />
-          </div>
-          <Button
-            onClick={handleGenerate}
-            disabled={loading || !url.trim()}
-            className="h-14 px-8 text-base font-semibold rounded-full bg-primary hover:bg-forest text-primary-foreground shadow-lg transition-all duration-200 hover:scale-[1.02]"
+    <div className="gradient-bg px-4 pb-16">
+      <div className="max-w-2xl mx-auto bg-card rounded-3xl shadow-2xl overflow-hidden text-card-foreground">
+        {/* Tabs */}
+        <div className="flex border-b border-border">
+          <button
+            onClick={() => setActiveTab("create")}
+            className={`flex-1 py-5 text-lg transition font-medium ${
+              activeTab === "create"
+                ? "border-b-4 border-secondary text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
           >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <>
-                Get started for free
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </>
-            )}
-          </Button>
+            Create a WordLink
+          </button>
+          <button
+            onClick={() => setActiveTab("retrieve")}
+            className={`flex-1 py-5 text-lg transition font-medium ${
+              activeTab === "retrieve"
+                ? "border-b-4 border-secondary text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Retrieve a Link
+          </button>
         </div>
 
-        {generatedWords && (
-          <div className="mt-6 p-5 bg-card rounded-2xl animate-fade-in shadow-lg">
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted-foreground mb-1">Your memorable link:</p>
-                <p className="text-xl md:text-2xl font-bold text-primary truncate">
-                  {generatedWords}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1 truncate">
-                  {window.location.origin}/w/{generatedWords}
-                </p>
-              </div>
+        {/* Create Tab */}
+        {activeTab === "create" && (
+          <div className="p-8">
+            <p className="text-left text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+              Enter your long URL
+            </p>
+            <div className="flex flex-col md:flex-row gap-3">
+              <Input
+                type="text"
+                placeholder="https://youtube.com/watch?v=..."
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+                className="flex-1 px-6 py-4 bg-muted border-2 border-border rounded-2xl outline-none focus:border-secondary transition text-lg h-auto"
+              />
               <Button
-                onClick={handleCopy}
-                variant="secondary"
-                size="icon"
-                className="shrink-0 h-12 w-12 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors"
+                onClick={handleGenerate}
+                disabled={loading || !url.trim()}
+                className="bg-secondary text-secondary-foreground px-8 py-4 rounded-2xl font-bold hover:bg-secondary/90 transition h-auto text-base"
               >
-                {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+                {loading ? "Creating..." : "WordLink It"}
               </Button>
             </div>
+
+            {generatedWord && (
+              <div className="mt-6 p-5 bg-secondary/10 rounded-2xl border border-secondary/20">
+                <p className="text-secondary font-bold text-sm mb-2 uppercase">
+                  Success! Your WordLink is:
+                </p>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xl font-extrabold text-primary">
+                    wordlink.in/{generatedWord}
+                  </span>
+                  <button
+                    onClick={handleCopy}
+                    className="text-secondary font-bold underline hover:text-secondary/80 transition"
+                  >
+                    {copied ? "Copied!" : "Copy"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {!user && (
-          <p className="text-sm text-foreground/70 mt-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
-            <a href="/auth" className="underline hover:text-foreground font-medium">Sign up</a> for single-word links with 1-year validity
-          </p>
-        )}
+        {/* Retrieve Tab */}
+        {activeTab === "retrieve" && <RetrieveSection />}
       </div>
     </div>
   );

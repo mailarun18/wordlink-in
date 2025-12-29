@@ -19,25 +19,17 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Space Grotesk', 'system-ui', 'sans-serif'],
-				display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+				sans: ['Inter', 'system-ui', 'sans-serif'],
 			},
 			colors: {
-				lime: {
-					DEFAULT: 'hsl(var(--lime))',
-					light: 'hsl(var(--lime-light))',
-				},
-				forest: {
-					DEFAULT: 'hsl(var(--forest))',
-					dark: 'hsl(var(--forest-dark))',
-				},
 				navy: {
 					DEFAULT: 'hsl(var(--navy))',
 					dark: 'hsl(var(--navy-dark))',
 				},
-				electric: {
-					DEFAULT: 'hsl(var(--electric-blue))',
-					light: 'hsl(var(--electric-blue-light))',
+				teal: 'hsl(var(--teal))',
+				blue: {
+					DEFAULT: 'hsl(var(--blue))',
+					dark: 'hsl(var(--blue-dark))',
 				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -97,7 +89,7 @@ export default {
 				'md': 'var(--shadow-md)',
 				'lg': 'var(--shadow-lg)',
 				'xl': 'var(--shadow-xl)',
-				'elegant': 'var(--shadow-elegant)',
+				'2xl': 'var(--shadow-2xl)',
 			},
 			keyframes: {
 				'accordion-down': {
