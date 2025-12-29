@@ -2,115 +2,110 @@
 @tailwind components;
 @tailwind utilities;
 
-/* WordLink.in Design System - Bitly-inspired clean SaaS aesthetic
+/* WordLink.in Design System - Professional Trust Theme
    All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    /* Linktree-inspired: Lime Green + Dark Forest Green */
-    --lime: 66 100% 50%;
-    --lime-light: 66 100% 60%;
-    --forest: 120 30% 20%;
-    --forest-dark: 120 35% 12%;
+    /* Professional Blue Theme */
+    --navy: 230 60% 25%;           /* #1a2a6c */
+    --navy-dark: 230 65% 18%;
+    --teal: 195 50% 30%;           /* #2a4858 */
+    --blue: 211 96% 46%;           /* #3b82f6 */
+    --blue-dark: 217 91% 40%;      /* blue-600 */
     
-    /* Legacy aliases for compatibility */
-    --navy: 120 30% 20%;
-    --navy-dark: 120 35% 12%;
-    --electric-blue: 66 100% 50%;
-    --electric-blue-light: 66 100% 60%;
-    
-    --background: 66 100% 50%;
-    --foreground: 120 35% 12%;
+    --background: 210 17% 98%;     /* #F8F9FA gray-50 */
+    --foreground: 215 25% 27%;     /* slate-900 ish */
 
     --card: 0 0% 100%;
-    --card-foreground: 120 35% 12%;
+    --card-foreground: 215 25% 27%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 120 35% 12%;
+    --popover-foreground: 215 25% 27%;
 
-    /* Brand tokens */
-    --brand-start: 120 30% 20%;
-    --brand-end: 120 35% 25%;
+    /* Brand tokens for gradient */
+    --brand-start: 230 60% 25%;    /* #1a2a6c */
+    --brand-end: 195 50% 30%;      /* #2a4858 */
 
-    --primary: 120 30% 20%;
+    --primary: 230 60% 25%;        /* navy */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 100%;
-    --secondary-foreground: 120 35% 12%;
+    --secondary: 211 96% 46%;      /* blue-500 */
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 66 60% 85%;
-    --muted-foreground: 120 20% 30%;
+    --muted: 210 40% 96%;          /* gray-100 */
+    --muted-foreground: 215 16% 47%; /* gray-600 */
 
-    --accent: 120 30% 20%;
+    --accent: 211 96% 46%;         /* blue-500 */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 120 20% 35%;
-    --input: 0 0% 100%;
-    --ring: 120 30% 20%;
+    --border: 220 13% 91%;         /* gray-200 */
+    --input: 210 40% 96%;          /* gray-100 */
+    --ring: 211 96% 46%;           /* blue-500 */
 
-    --radius: 9999px;
+    --radius: 1rem;
 
-    --sidebar-background: 66 100% 50%;
-    --sidebar-foreground: 120 35% 12%;
-    --sidebar-primary: 120 30% 20%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 215 25% 27%;
+    --sidebar-primary: 230 60% 25%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 66 80% 70%;
-    --sidebar-accent-foreground: 120 35% 12%;
-    --sidebar-border: 120 20% 35%;
-    --sidebar-ring: 120 30% 20%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 215 25% 27%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 211 96% 46%;
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(120 35% 12% / 0.05);
-    --shadow-md: 0 4px 6px -1px hsl(120 35% 12% / 0.1), 0 2px 4px -2px hsl(120 35% 12% / 0.1);
-    --shadow-lg: 0 10px 15px -3px hsl(120 35% 12% / 0.1), 0 4px 6px -4px hsl(120 35% 12% / 0.1);
-    --shadow-xl: 0 20px 25px -5px hsl(120 35% 12% / 0.1), 0 8px 10px -6px hsl(120 35% 12% / 0.1);
-    --shadow-elegant: 0 25px 50px -12px hsl(120 30% 20% / 0.25);
+    --shadow-sm: 0 1px 2px 0 hsl(215 25% 27% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(215 25% 27% / 0.1), 0 2px 4px -2px hsl(215 25% 27% / 0.1);
+    --shadow-lg: 0 10px 15px -3px hsl(215 25% 27% / 0.1), 0 4px 6px -4px hsl(215 25% 27% / 0.1);
+    --shadow-xl: 0 20px 25px -5px hsl(215 25% 27% / 0.15), 0 8px 10px -6px hsl(215 25% 27% / 0.1);
+    --shadow-2xl: 0 25px 50px -12px hsl(215 25% 27% / 0.25);
   }
 
   .dark {
-    --background: 120 35% 8%;
-    --foreground: 66 100% 90%;
+    --background: 230 50% 10%;
+    --foreground: 210 40% 98%;
 
-    --card: 120 30% 15%;
-    --card-foreground: 66 100% 90%;
+    --card: 230 45% 15%;
+    --card-foreground: 210 40% 98%;
 
-    --popover: 120 30% 15%;
-    --popover-foreground: 66 100% 90%;
+    --popover: 230 45% 15%;
+    --popover-foreground: 210 40% 98%;
 
-    --brand-start: 66 100% 50%;
-    --brand-end: 66 100% 60%;
+    --brand-start: 211 96% 46%;
+    --brand-end: 211 90% 55%;
 
-    --primary: 66 100% 50%;
-    --primary-foreground: 120 35% 12%;
+    --primary: 211 96% 46%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 120 30% 20%;
-    --secondary-foreground: 66 100% 90%;
+    --secondary: 230 60% 25%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 120 25% 18%;
-    --muted-foreground: 66 40% 70%;
+    --muted: 230 40% 20%;
+    --muted-foreground: 215 20% 65%;
 
-    --accent: 66 100% 50%;
-    --accent-foreground: 120 35% 12%;
+    --accent: 211 96% 46%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62% 30%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 120 25% 25%;
-    --input: 120 30% 20%;
-    --ring: 66 100% 50%;
+    --border: 230 30% 25%;
+    --input: 230 40% 20%;
+    --ring: 211 96% 46%;
 
-    --sidebar-background: 120 30% 12%;
-    --sidebar-foreground: 66 100% 90%;
-    --sidebar-primary: 66 100% 50%;
-    --sidebar-primary-foreground: 120 35% 12%;
-    --sidebar-accent: 120 25% 18%;
-    --sidebar-accent-foreground: 66 100% 90%;
-    --sidebar-border: 120 25% 25%;
-    --sidebar-ring: 66 100% 50%;
+    --sidebar-background: 230 50% 12%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 211 96% 46%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 230 40% 20%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 230 30% 25%;
+    --sidebar-ring: 211 96% 46%;
   }
 }
 
@@ -128,6 +123,10 @@
 @layer utilities {
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(var(--forest)) 0%, hsl(var(--forest-dark)) 100%);
+    background-image: linear-gradient(135deg, hsl(var(--navy)) 0%, hsl(var(--teal)) 100%);
+  }
+  
+  .gradient-bg {
+    background: linear-gradient(135deg, hsl(var(--navy)) 0%, hsl(var(--teal)) 100%);
   }
 }

@@ -1,78 +1,65 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export const RetrieveSection = () => {
   const [word1, setWord1] = useState("");
   const [word2, setWord2] = useState("");
   const [word3, setWord3] = useState("");
+  const navigate = useNavigate();
 
   const handleRetrieve = () => {
-    const words = [word1, word2, word3].filter(Boolean).join("-");
-    if (words) {
-      window.location.href = `/w/${encodeURIComponent(words)}`;
+    const combined = [word1, word2, word3].filter(Boolean).join("-");
+    if (combined) {
+      navigate(`/w/${combined}`);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") handleRetrieve();
+    if (e.key === "Enter") {
+      handleRetrieve();
+    }
   };
 
   return (
-    <section className="py-16 md:py-24">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-card rounded-3xl p-8 md:p-12 shadow-xl">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3 text-center">
-              Retrieve a Link
-            </h2>
-            <p className="text-foreground/70 mb-8 text-center">
-              Enter the three words to get your original URL
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-              <div className="flex gap-2 w-full sm:w-auto">
-                <Input
-                  placeholder="first"
-                  value={word1}
-                  onChange={(e) => setWord1(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="h-12 rounded-full text-center font-medium w-full sm:w-32 border-0 bg-muted"
-                />
-                <span className="hidden sm:flex items-center text-foreground/50 font-bold">-</span>
-                <Input
-                  placeholder="second"
-                  value={word2}
-                  onChange={(e) => setWord2(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="h-12 rounded-full text-center font-medium w-full sm:w-32 border-0 bg-muted"
-                />
-                <span className="hidden sm:flex items-center text-foreground/50 font-bold">-</span>
-                <Input
-                  placeholder="third"
-                  value={word3}
-                  onChange={(e) => setWord3(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="h-12 rounded-full text-center font-medium w-full sm:w-32 border-0 bg-muted"
-                />
-              </div>
-              <Button
-                onClick={handleRetrieve}
-                disabled={!word1 && !word2 && !word3}
-                className="h-12 px-6 rounded-full bg-primary hover:bg-forest text-primary-foreground transition-all"
-              >
-                Go
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
-
-            <p className="text-sm text-foreground/60 mt-6 text-center">
-              Or enter a single word if you have a premium link
-            </p>
-          </div>
-        </div>
+    <div className="p-8">
+      <p className="text-left text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+        Enter the 3 words
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+        <Input
+          type="text"
+          placeholder="First Word"
+          value={word1}
+          onChange={(e) => setWord1(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="p-4 bg-muted border-2 border-border rounded-xl text-center font-medium outline-none focus:border-secondary h-auto"
+        />
+        <Input
+          type="text"
+          placeholder="Second Word"
+          value={word2}
+          onChange={(e) => setWord2(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="p-4 bg-muted border-2 border-border rounded-xl text-center font-medium outline-none focus:border-secondary h-auto"
+        />
+        <Input
+          type="text"
+          placeholder="Third Word"
+          value={word3}
+          onChange={(e) => setWord3(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="p-4 bg-muted border-2 border-border rounded-xl text-center font-medium outline-none focus:border-secondary h-auto"
+        />
       </div>
-    </section>
+      <Button
+        onClick={handleRetrieve}
+        disabled={!word1 && !word2 && !word3}
+        className="w-full bg-primary text-primary-foreground py-4 rounded-2xl font-bold hover:bg-primary/90 transition text-lg h-auto"
+      >
+        Go to Link
+      </Button>
+    </div>
   );
 };
