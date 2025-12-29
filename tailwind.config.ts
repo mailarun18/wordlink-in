@@ -92,10 +92,6 @@ export default {
 				'3xl': '2rem',
 				full: '9999px',
 			},
-				sm: 'calc(var(--radius) - 4px)',
-				xl: '1rem',
-				'2xl': '1.5rem',
-			},
 			boxShadow: {
 				'sm': 'var(--shadow-sm)',
 				'md': 'var(--shadow-md)',
