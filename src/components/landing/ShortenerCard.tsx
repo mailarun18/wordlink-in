@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { WORDS } from "@/data/words";
@@ -8,6 +10,7 @@ import { WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import type { User } from "@supabase/supabase-js";
 import { RetrieveSection } from "./RetrieveSection";
+import { LinkCounter } from "./LinkCounter";
 
 interface ShortenerCardProps {
   user: User | null;
@@ -19,6 +22,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   const [loading, setLoading] = useState(false);
   const [generatedWord, setGeneratedWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
 
   const normalizeUrl = (input: string): string => {
     if (!input.includes("://")) {
@@ -133,11 +137,13 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
         : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+      const finalVisibility = user ? visibility : "public";
+
       const { error } = await supabase.from("word_links").insert({
         user_id: user?.id || null,
         word: candidate,
         url: normalized,
-        visibility: "public",
+        visibility: finalVisibility,
         language: "en",
         expiry_date: expiryDate.toISOString(),
       });
@@ -171,6 +177,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
 
   return (
     <div className="px-4 pb-16">
+      <LinkCounter />
       <div className="max-w-3xl mx-auto bg-card rounded-3xl shadow-2xl overflow-hidden border border-border">
         {/* Tabs */}
         <div className="flex text-lg font-bold border-b border-border bg-background/20">
@@ -195,9 +202,31 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         {/* Create Tab */}
         {activeTab === "create" && (
           <div className="p-6 md:p-10 text-left">
-            <label className="block text-primary text-sm font-bold uppercase tracking-wider mb-3">
-              Paste your long URL
-            </label>
+            <div className="flex items-center justify-between mb-6">
+              <label className="block text-primary text-sm font-bold uppercase tracking-wider">
+                Paste your long URL
+              </label>
+              {user && (
+                <RadioGroup
+                  value={visibility}
+                  onValueChange={(val) => setVisibility(val as "public" | "private")}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="public" id="public" />
+                    <Label htmlFor="public" className="text-sm text-muted-foreground cursor-pointer">
+                      Public
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="private" id="private" />
+                    <Label htmlFor="private" className="text-sm text-muted-foreground cursor-pointer">
+                      Private
+                    </Label>
+                  </div>
+                </RadioGroup>
+              )}
+            </div>
             <div className="flex flex-col md:flex-row gap-4">
               <Input
                 type="text"
