@@ -8,8 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-// Replace with your actual reCAPTCHA site key from https://www.google.com/recaptcha/admin
-const RECAPTCHA_SITE_KEY = "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"; // This is Google's test key
+const RECAPTCHA_SITE_KEY = "6LedXDssAAAAAPzUddr5RWcmMvBIw7bJagq6MpPC";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
