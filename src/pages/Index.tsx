@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { ShortenerCard } from "@/components/landing/ShortenerCard";
+import { RecentLinks } from "@/components/landing/RecentLinks";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { Footer } from "@/components/landing/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,7 @@ const Index = ({ user }: IndexProps) => {
       <Navbar user={user} onSignOut={handleSignOut} />
       <HeroSection />
       <ShortenerCard user={user} />
+      <RecentLinks />
       <FeaturesSection />
       <Footer />
     </main>
