@@ -22,15 +22,10 @@ export default {
 				sans: ['Inter', 'system-ui', 'sans-serif'],
 			},
 			colors: {
-				navy: {
-					DEFAULT: 'hsl(var(--navy))',
-					dark: 'hsl(var(--navy-dark))',
-				},
-				teal: 'hsl(var(--teal))',
-				blue: {
-					DEFAULT: 'hsl(var(--blue))',
-					dark: 'hsl(var(--blue-dark))',
-				},
+				'neon-pear': 'hsl(var(--primary))',
+				'deep-bg': 'hsl(var(--background))',
+				'card-bg': 'hsl(var(--card))',
+				'input-bg': 'hsl(var(--input))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -90,6 +85,7 @@ export default {
 				'lg': 'var(--shadow-lg)',
 				'xl': 'var(--shadow-xl)',
 				'2xl': 'var(--shadow-2xl)',
+				'neon': 'var(--shadow-neon)',
 			},
 			keyframes: {
 				'accordion-down': {

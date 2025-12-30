@@ -1,7 +1,7 @@
 export const Footer = () => {
   return (
-    <footer className="py-12 border-t border-border text-center text-muted-foreground text-sm">
-      <p>&copy; {new Date().getFullYear()} WordLink.in. All rights reserved.</p>
+    <footer className="py-8 text-center text-muted-foreground text-sm">
+      <p>© {new Date().getFullYear()} WordLink.in. The Neon Utility.</p>
     </footer>
   );
 };
