@@ -8,14 +8,9 @@ interface NavbarProps {
 
 export const Navbar = ({ user, onSignOut }: NavbarProps) => {
   return (
-    <nav className="flex items-center justify-between px-8 py-6 bg-card shadow-sm">
-      <div className="text-2xl font-bold text-primary">
-        WordLink<span className="text-secondary">.in</span>
-      </div>
-      
-      <div className="hidden md:flex space-x-8 font-medium text-muted-foreground">
-        <a href="#features" className="hover:text-secondary transition-colors">Features</a>
-        <a href="#about" className="hover:text-secondary transition-colors">About</a>
+    <nav className="flex items-center justify-between px-6 md:px-12 py-6">
+      <div className="text-2xl font-extrabold tracking-tight text-foreground">
+        WordLink<span className="text-primary">.in</span>
       </div>
 
       <div className="flex items-center gap-4">
@@ -33,9 +28,10 @@ export const Navbar = ({ user, onSignOut }: NavbarProps) => {
         ) : (
           <Button 
             onClick={() => (window.location.href = "/auth")}
-            className="bg-primary text-primary-foreground px-6 py-2 rounded-full font-semibold hover:bg-primary/90 transition"
+            variant="outline"
+            className="border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground px-6 py-2 rounded-full font-bold transition duration-300"
           >
-            Contact Us
+            Login
           </Button>
         )}
       </div>

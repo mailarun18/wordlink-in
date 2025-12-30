@@ -170,71 +170,66 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   };
 
   return (
-    <div className="gradient-bg px-4 pb-16">
-      <div className="max-w-2xl mx-auto bg-card rounded-3xl shadow-2xl overflow-hidden text-card-foreground">
+    <div className="px-4 pb-16">
+      <div className="max-w-3xl mx-auto bg-card rounded-3xl shadow-2xl overflow-hidden border border-border">
         {/* Tabs */}
-        <div className="flex border-b border-border">
+        <div className="flex text-lg font-bold border-b border-border bg-background/20">
           <button
             onClick={() => setActiveTab("create")}
-            className={`flex-1 py-5 text-lg transition font-medium ${
-              activeTab === "create"
-                ? "border-b-4 border-secondary text-primary font-bold"
-                : "text-muted-foreground hover:text-foreground"
+            className={`flex-1 py-6 transition-all duration-300 ${
+              activeTab === "create" ? "tab-active" : "tab-inactive hover:text-foreground"
             }`}
           >
-            Create a WordLink
+            Create Link
           </button>
           <button
             onClick={() => setActiveTab("retrieve")}
-            className={`flex-1 py-5 text-lg transition font-medium ${
-              activeTab === "retrieve"
-                ? "border-b-4 border-secondary text-primary font-bold"
-                : "text-muted-foreground hover:text-foreground"
+            className={`flex-1 py-6 transition-all duration-300 ${
+              activeTab === "retrieve" ? "tab-active" : "tab-inactive hover:text-foreground"
             }`}
           >
-            Retrieve a Link
+            Retrieve Link
           </button>
         </div>
 
         {/* Create Tab */}
         {activeTab === "create" && (
-          <div className="p-8">
-            <p className="text-left text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
-              Enter your long URL
-            </p>
-            <div className="flex flex-col md:flex-row gap-3">
+          <div className="p-6 md:p-10 text-left">
+            <label className="block text-primary text-sm font-bold uppercase tracking-wider mb-3">
+              Paste your long URL
+            </label>
+            <div className="flex flex-col md:flex-row gap-4">
               <Input
                 type="text"
-                placeholder="https://youtube.com/watch?v=..."
+                placeholder="https://youtube.com/watch?v=very-long-id..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-                className="flex-1 px-6 py-4 bg-muted border-2 border-border rounded-2xl outline-none focus:border-secondary transition text-lg h-auto"
+                className="flex-1 px-6 py-5 rounded-full bg-input text-foreground placeholder:text-muted-foreground outline-none border-2 border-transparent focus:border-primary transition text-lg h-auto"
               />
               <Button
                 onClick={handleGenerate}
                 disabled={loading || !url.trim()}
-                className="bg-secondary text-secondary-foreground px-8 py-4 rounded-2xl font-bold hover:bg-secondary/90 transition h-auto text-base"
+                className="bg-primary text-primary-foreground px-10 py-5 rounded-full font-extrabold text-lg hover:brightness-110 hover:shadow-neon transition transform active:scale-95 h-auto w-full md:w-auto"
               >
-                {loading ? "Creating..." : "WordLink It"}
+                {loading ? "Creating..." : "Generate"}
               </Button>
             </div>
 
             {generatedWord && (
-              <div className="mt-6 p-5 bg-secondary/10 rounded-2xl border border-secondary/20">
-                <p className="text-secondary font-bold text-sm mb-2 uppercase">
-                  Success! Your WordLink is:
-                </p>
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <span className="text-xl font-extrabold text-primary">
+              <div className="mt-8 p-6 bg-background/30 rounded-2xl border-2 border-primary/50 backdrop-blur-sm">
+                <p className="text-muted-foreground text-sm mb-2 uppercase tracking-widest">Your new WordLink:</p>
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                  <span className="text-2xl md:text-3xl font-black text-foreground tracking-tight break-all">
                     wordlink.in/{generatedWord}
                   </span>
-                  <button
+                  <Button
                     onClick={handleCopy}
-                    className="text-secondary font-bold underline hover:text-secondary/80 transition"
+                    variant="ghost"
+                    className="bg-foreground/10 hover:bg-foreground/20 text-primary px-6 py-3 rounded-full font-bold transition whitespace-nowrap"
                   >
-                    {copied ? "Copied!" : "Copy"}
-                  </button>
+                    {copied ? "✅ Copied!" : "📋 Copy Link"}
+                  </Button>
                 </div>
               </div>
             )}
