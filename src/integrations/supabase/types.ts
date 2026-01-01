@@ -98,6 +98,7 @@ export type Database = {
     }
     Functions: {
       find_public_word_by_url: { Args: { p_url: string }; Returns: string }
+      get_public_word_count: { Args: never; Returns: number }
       get_recent_public_words: {
         Args: { p_limit?: number }
         Returns: {

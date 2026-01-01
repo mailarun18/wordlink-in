@@ -5,12 +5,10 @@ export const LinkCounter = () => {
   const [count, setCount] = useState<number | null>(null);
 
   const fetchCount = async () => {
-    const { count: totalCount, error } = await supabase
-      .from("word_links")
-      .select("*", { count: "exact", head: true });
+    const { data, error } = await supabase.rpc("get_public_word_count");
     
-    if (!error && totalCount !== null) {
-      setCount(totalCount);
+    if (!error && data !== null) {
+      setCount(Number(data));
     }
   };
 
