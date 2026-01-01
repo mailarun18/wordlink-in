@@ -1,5 +1,4 @@
-import { useState, useRef } from "react";
-import ReCAPTCHA from "react-google-recaptcha";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,29 +7,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-const RECAPTCHA_SITE_KEY = "6Lc1Rj0sAAAAAABth4E5K1XFFpzyuPMiW37ogCgH";
-
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const recaptchaRef = useRef<ReCAPTCHA>(null);
-
-  const handleCaptchaChange = (token: string | null) => {
-    setCaptchaToken(token);
-  };
 
   const handleSignUp = async () => {
-    if (!captchaToken) {
-      toast({ 
-        title: "Verification required", 
-        description: "Please complete the CAPTCHA verification", 
-        variant: "destructive" 
-      });
-      return;
-    }
-
     setLoading(true);
     try {
       const { error } = await supabase.auth.signUp({
@@ -38,21 +20,16 @@ const Auth = () => {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/`,
-          captchaToken,
         },
       });
       
       if (error) {
         toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
-        recaptchaRef.current?.reset();
-        setCaptchaToken(null);
       } else {
         toast({ title: "Check your email", description: "We sent you a confirmation link" });
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
-      recaptchaRef.current?.reset();
-      setCaptchaToken(null);
     } finally {
       setLoading(false);
     }
@@ -136,17 +113,10 @@ const Auth = () => {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
-                <div className="flex justify-center">
-                  <ReCAPTCHA
-                    ref={recaptchaRef}
-                    sitekey={RECAPTCHA_SITE_KEY}
-                    onChange={handleCaptchaChange}
-                  />
-                </div>
                 <Button 
                   onClick={handleSignUp} 
                   className="w-full" 
-                  disabled={loading || !captchaToken}
+                  disabled={loading}
                 >
                   {loading ? "Creating account..." : "Sign Up"}
                 </Button>
