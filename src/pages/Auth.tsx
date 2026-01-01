@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-const RECAPTCHA_SITE_KEY = "6LedXDssAAAAAPzUddr5RWcmMvBIw7bJagq6MpPC";
+const RECAPTCHA_SITE_KEY = "6Lc1Rj0sAAAAAABth4E5K1XFFpzyuPMiW37ogCgH";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
