@@ -18,9 +18,9 @@ export default {
 			}
 		},
 		extend: {
-			fontFamily: {
-				sans: ['Inter', 'system-ui', 'sans-serif'],
-			},
+		fontFamily: {
+			sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+		},
 			colors: {
 				'neon-pear': 'hsl(var(--primary))',
 				'deep-bg': 'hsl(var(--background))',

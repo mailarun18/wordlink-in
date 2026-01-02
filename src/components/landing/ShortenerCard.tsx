@@ -176,23 +176,29 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   };
 
   return (
-    <div className="px-4 pb-16">
+    <div className="w-full max-w-4xl mx-auto px-6 pb-16">
       <LinkCounter />
-      <div className="max-w-3xl mx-auto bg-card rounded-3xl shadow-2xl overflow-hidden border border-border">
+      
+      {/* Glass Panel Card */}
+      <div className="rounded-[2rem] overflow-hidden shadow-2xl bg-foreground/5 backdrop-blur-xl border border-foreground/10">
         {/* Tabs */}
-        <div className="flex text-lg font-bold border-b border-border bg-background/20">
+        <div className="flex bg-background/20 border-b border-foreground/10">
           <button
             onClick={() => setActiveTab("create")}
-            className={`flex-1 py-6 transition-all duration-300 ${
-              activeTab === "create" ? "tab-active" : "tab-inactive hover:text-foreground"
+            className={`flex-1 py-6 text-lg transition-all uppercase tracking-wide ${
+              activeTab === "create" 
+                ? "border-b-4 border-primary text-primary font-extrabold" 
+                : "border-b-4 border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            Create Link
+            Create WordLink
           </button>
           <button
             onClick={() => setActiveTab("retrieve")}
-            className={`flex-1 py-6 transition-all duration-300 ${
-              activeTab === "retrieve" ? "tab-active" : "tab-inactive hover:text-foreground"
+            className={`flex-1 py-6 text-lg transition-all uppercase tracking-wide ${
+              activeTab === "retrieve" 
+                ? "border-b-4 border-primary text-primary font-extrabold" 
+                : "border-b-4 border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Retrieve Link
@@ -201,63 +207,71 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
 
         {/* Create Tab */}
         {activeTab === "create" && (
-          <div className="p-6 md:p-10 text-left">
-            <div className="flex items-center justify-between mb-6">
-              <label className="block text-primary text-sm font-bold uppercase tracking-wider">
-                Paste your long URL
-              </label>
-              {user && (
-                <RadioGroup
-                  value={visibility}
-                  onValueChange={(val) => setVisibility(val as "public" | "private")}
-                  className="flex gap-4"
+          <div className="p-8 md:p-12 text-left space-y-6">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">
+                  Destination URL
+                </label>
+                {user && (
+                  <RadioGroup
+                    value={visibility}
+                    onValueChange={(val) => setVisibility(val as "public" | "private")}
+                    className="flex gap-4"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="public" id="public" />
+                      <Label htmlFor="public" className="text-xs text-muted-foreground cursor-pointer uppercase">
+                        Public
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="private" id="private" />
+                      <Label htmlFor="private" className="text-xs text-muted-foreground cursor-pointer uppercase">
+                        Private
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                )}
+              </div>
+              <div className="flex flex-col md:flex-row gap-4">
+                <Input
+                  type="text"
+                  placeholder="https://paste-long-link.com/..."
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+                  className="flex-1 bg-foreground/10 border border-foreground/10 rounded-2xl px-6 py-5 text-lg outline-none focus:border-primary transition h-auto placeholder:text-muted-foreground"
+                />
+                <Button
+                  onClick={handleGenerate}
+                  disabled={loading || !url.trim()}
+                  className="bg-primary text-primary-foreground font-black text-lg px-10 py-5 rounded-2xl hover:brightness-110 active:scale-95 transition h-auto"
                 >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="public" id="public" />
-                    <Label htmlFor="public" className="text-sm text-muted-foreground cursor-pointer">
-                      Public
-                    </Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="private" id="private" />
-                    <Label htmlFor="private" className="text-sm text-muted-foreground cursor-pointer">
-                      Private
-                    </Label>
-                  </div>
-                </RadioGroup>
-              )}
-            </div>
-            <div className="flex flex-col md:flex-row gap-4">
-              <Input
-                type="text"
-                placeholder="https://youtube.com/watch?v=very-long-id..."
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-                className="flex-1 px-6 py-5 rounded-full bg-input text-foreground placeholder:text-muted-foreground outline-none border-2 border-transparent focus:border-primary transition text-lg h-auto"
-              />
-              <Button
-                onClick={handleGenerate}
-                disabled={loading || !url.trim()}
-                className="bg-primary text-primary-foreground px-10 py-5 rounded-full font-extrabold text-lg hover:brightness-110 hover:shadow-neon transition transform active:scale-95 h-auto w-full md:w-auto"
-              >
-                {loading ? "Creating..." : "Generate"}
-              </Button>
+                  {loading ? "CREATING..." : "GENERATE"}
+                </Button>
+              </div>
             </div>
 
             {generatedWord && (
-              <div className="mt-8 p-6 bg-background/30 rounded-2xl border-2 border-primary/50 backdrop-blur-sm">
-                <p className="text-muted-foreground text-sm mb-2 uppercase tracking-widest">Your new WordLink:</p>
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                  <span className="text-2xl md:text-3xl font-black text-foreground tracking-tight break-all">
-                    wordlink.in/{generatedWord}
-                  </span>
+              <div className="animate-fade-in mt-8 bg-foreground/5 border-2 border-primary/30 p-6 rounded-2xl">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                  <div>
+                    <p className="text-[10px] font-black text-primary uppercase mb-1">Your new memorable link</p>
+                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
+                      wordlink.in/{generatedWord}
+                    </h2>
+                  </div>
                   <Button
                     onClick={handleCopy}
                     variant="ghost"
-                    className="bg-foreground/10 hover:bg-foreground/20 text-primary px-6 py-3 rounded-full font-bold transition whitespace-nowrap"
+                    className={`w-full md:w-auto px-8 py-4 rounded-xl font-bold transition ${
+                      copied 
+                        ? "bg-primary/20 text-primary" 
+                        : "bg-foreground/10 text-foreground hover:bg-foreground/20"
+                    }`}
                   >
-                    {copied ? "✅ Copied!" : "📋 Copy Link"}
+                    {copied ? "✅ COPIED" : "Copy Link"}
                   </Button>
                 </div>
               </div>

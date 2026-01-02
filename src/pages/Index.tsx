@@ -23,7 +23,7 @@ const Index = ({ user }: IndexProps) => {
   };
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background flex flex-col items-center">
       <Navbar user={user} onSignOut={handleSignOut} />
       <HeroSection />
       <ShortenerCard user={user} />
