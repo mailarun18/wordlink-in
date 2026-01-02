@@ -53,6 +53,30 @@ const Auth = () => {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email) {
+      toast({ title: "Email required", description: "Please enter your email address first", variant: "destructive" });
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      
+      if (error) {
+        toast({ title: "Reset failed", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Check your email", description: "We sent you a password reset link" });
+      }
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-background px-4">
       <div className="flex items-center justify-center min-h-screen">
@@ -90,6 +114,15 @@ const Auth = () => {
                 </div>
                 <Button onClick={handleSignIn} className="w-full" disabled={loading}>
                   {loading ? "Signing in..." : "Sign In"}
+                </Button>
+                <Button 
+                  variant="link" 
+                  onClick={handleForgotPassword} 
+                  className="w-full text-sm text-muted-foreground"
+                  disabled={loading}
+                  type="button"
+                >
+                  Forgot your password?
                 </Button>
               </TabsContent>
               
