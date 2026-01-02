@@ -8,15 +8,17 @@ interface NavbarProps {
 
 export const Navbar = ({ user, onSignOut }: NavbarProps) => {
   return (
-    <nav className="flex items-center justify-between px-6 md:px-12 py-6">
-      <div className="text-2xl font-extrabold tracking-tight text-foreground">
-        WordLink<span className="text-primary">.in</span>
+    <nav className="w-full max-w-6xl mx-auto flex justify-between items-center p-8">
+      <div className="text-2xl font-extrabold tracking-tighter text-foreground">
+        WORDLINK<span className="text-primary">.IN</span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="hidden md:flex gap-8 items-center text-sm font-bold uppercase tracking-widest text-muted-foreground">
+        <a href="#" className="hover:text-foreground transition">API</a>
+        <a href="#" className="hover:text-foreground transition">Pricing</a>
         {user ? (
           <>
-            <span className="text-sm text-muted-foreground hidden md:block">{user.email}</span>
+            <span className="text-xs normal-case tracking-normal">{user.email}</span>
             <Button 
               onClick={onSignOut}
               variant="ghost"
@@ -29,9 +31,32 @@ export const Navbar = ({ user, onSignOut }: NavbarProps) => {
           <Button 
             onClick={() => (window.location.href = "/auth")}
             variant="outline"
-            className="border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground px-6 py-2 rounded-full font-bold transition duration-300"
+            className="border border-primary text-primary hover:bg-primary hover:text-primary-foreground px-4 py-1 rounded-full font-bold transition"
           >
-            Login
+            Pro
+          </Button>
+        )}
+      </div>
+
+      {/* Mobile menu */}
+      <div className="md:hidden flex items-center gap-4">
+        {user ? (
+          <Button 
+            onClick={onSignOut}
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+          >
+            Log out
+          </Button>
+        ) : (
+          <Button 
+            onClick={() => (window.location.href = "/auth")}
+            variant="outline"
+            size="sm"
+            className="border border-primary text-primary rounded-full"
+          >
+            Pro
           </Button>
         )}
       </div>

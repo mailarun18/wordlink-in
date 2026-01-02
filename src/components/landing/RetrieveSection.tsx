@@ -23,18 +23,16 @@ export const RetrieveSection = () => {
   };
 
   return (
-    <div className="p-6 md:p-10 text-left">
-      <label className="block text-primary text-sm font-bold uppercase tracking-wider mb-3">
-        Enter the 3 words
-      </label>
-      <div className="flex flex-col md:flex-row gap-3 mb-8">
+    <div className="p-8 md:p-12 space-y-8 text-center">
+      <h3 className="text-xl font-bold text-foreground">Enter your 3-word combination</h3>
+      <div className="flex gap-3 justify-center">
         <Input
           type="text"
           placeholder="Word 1"
           value={word1}
           onChange={(e) => setWord1(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="flex-1 p-5 rounded-2xl bg-input text-foreground text-center font-bold placeholder:text-muted-foreground outline-none border-2 border-transparent focus:border-primary transition h-auto"
+          className="w-1/3 bg-foreground/10 border border-foreground/10 rounded-xl p-5 text-center font-bold focus:border-primary outline-none h-auto placeholder:text-muted-foreground"
         />
         <Input
           type="text"
@@ -42,7 +40,7 @@ export const RetrieveSection = () => {
           value={word2}
           onChange={(e) => setWord2(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="flex-1 p-5 rounded-2xl bg-input text-foreground text-center font-bold placeholder:text-muted-foreground outline-none border-2 border-transparent focus:border-primary transition h-auto"
+          className="w-1/3 bg-foreground/10 border border-foreground/10 rounded-xl p-5 text-center font-bold focus:border-primary outline-none h-auto placeholder:text-muted-foreground"
         />
         <Input
           type="text"
@@ -50,15 +48,15 @@ export const RetrieveSection = () => {
           value={word3}
           onChange={(e) => setWord3(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="flex-1 p-5 rounded-2xl bg-input text-foreground text-center font-bold placeholder:text-muted-foreground outline-none border-2 border-transparent focus:border-primary transition h-auto"
+          className="w-1/3 bg-foreground/10 border border-foreground/10 rounded-xl p-5 text-center font-bold focus:border-primary outline-none h-auto placeholder:text-muted-foreground"
         />
       </div>
       <Button
         onClick={handleRetrieve}
         disabled={!word1 && !word2 && !word3}
-        className="w-full bg-foreground text-background py-5 rounded-full font-extrabold text-lg hover:bg-foreground/90 transition transform active:scale-95 h-auto"
+        className="w-full bg-foreground text-background py-5 rounded-2xl font-black text-xl hover:bg-foreground/90 transition active:scale-95 h-auto"
       >
-        Find My Link 🚀
+        GO TO DESTINATION 🚀
       </Button>
     </div>
   );

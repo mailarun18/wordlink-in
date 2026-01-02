@@ -1,11 +1,11 @@
 export const HeroSection = () => {
   return (
-    <header className="text-foreground py-16 px-4 text-center mt-10">
-      <h1 className="text-4xl md:text-6xl font-black mb-6 tracking-tight leading-tight">
-        Make links <span className="text-primary">unforgettable.</span>
+    <header className="w-full max-w-4xl mx-auto px-6 py-12 text-center">
+      <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 text-foreground">
+        Links for <span className="text-primary">Creators.</span>
       </h1>
-      <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-        Turn long, messy URLs into simple word combinations that humans can actually remember.
+      <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto">
+        The world's most memorable URL shortener. Built for YouTube Shorts, verbal sharing, and IT professionals.
       </p>
     </header>
   );
