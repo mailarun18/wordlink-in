@@ -10,6 +10,7 @@ import { WORD_LISTS, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import type { User } from "@supabase/supabase-js";
 import { RetrieveSection } from "./RetrieveSection";
+import { ClipboardPaste } from "lucide-react";
 import { LinkCounter } from "./LinkCounter";
 
 interface ShortenerCardProps {
@@ -175,6 +176,16 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
     }
   };
 
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      setUrl(text);
+      toast({ title: "Pasted!", description: "Link pasted from clipboard" });
+    } catch {
+      toast({ title: "Paste failed", description: "Please paste manually", variant: "destructive" });
+    }
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-6 pb-16">
       <LinkCounter />
@@ -235,14 +246,26 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
                 )}
               </div>
               <div className="flex flex-col md:flex-row gap-4">
-                <Input
-                  type="text"
-                  placeholder="https://paste-long-link.com/..."
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-                  className="flex-1 bg-foreground/10 border border-foreground/10 rounded-2xl px-6 py-5 text-lg outline-none focus:border-primary transition h-auto placeholder:text-muted-foreground"
-                />
+                <div className="flex-1 relative">
+                  <Input
+                    type="text"
+                    placeholder="https://paste-long-link.com/..."
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+                    className="w-full bg-foreground/10 border border-foreground/10 rounded-2xl px-6 py-5 pr-14 text-lg outline-none focus:border-primary transition h-auto placeholder:text-muted-foreground"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handlePaste}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 text-muted-foreground hover:text-primary hover:bg-foreground/10 rounded-xl"
+                    title="Paste from clipboard"
+                  >
+                    <ClipboardPaste className="h-5 w-5" />
+                  </Button>
+                </div>
                 <Button
                   onClick={handleGenerate}
                   disabled={loading || !url.trim()}
