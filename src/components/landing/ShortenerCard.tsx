@@ -10,8 +10,16 @@ import { WORD_LISTS, LANGUAGES, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import type { User } from "@supabase/supabase-js";
 import { RetrieveSection } from "./RetrieveSection";
-import { ClipboardPaste, ChevronDown, ChevronUp } from "lucide-react";
+import { ClipboardPaste, ChevronDown, ChevronUp, CalendarIcon } from "lucide-react";
 import { LinkCounter } from "./LinkCounter";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -34,6 +42,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [customWord, setCustomWord] = useState("");
   const [language, setLanguage] = useState<LanguageCode>("en");
+  const [expiryDate, setExpiryDate] = useState<Date | undefined>(undefined);
 
   const normalizeUrl = (input: string): string => {
     if (!input.includes("://")) {
@@ -154,9 +163,12 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         }
       }
 
-      const expiryDate = user
-        ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-        : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      // Use custom expiry date if set, otherwise default
+      const finalExpiryDate = expiryDate 
+        ? expiryDate 
+        : user
+          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+          : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
       const finalVisibility = user ? visibility : "public";
 
@@ -166,7 +178,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         url: normalized,
         visibility: finalVisibility,
         language: language,
-        expiry_date: expiryDate.toISOString(),
+        expiry_date: finalExpiryDate.toISOString(),
       });
 
       if (error) {
@@ -309,7 +321,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
                 </button>
                 
                 {showAdvanced && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-foreground/5 rounded-xl border border-foreground/10">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-foreground/5 rounded-xl border border-foreground/10">
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         Custom Word
@@ -338,6 +350,35 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
                           ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        Expiry Date
+                      </label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal bg-foreground/10 border border-foreground/10 rounded-xl px-4 py-3 h-auto text-sm hover:bg-foreground/15",
+                              !expiryDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {expiryDate ? format(expiryDate, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 bg-background border border-foreground/10" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={expiryDate}
+                            onSelect={setExpiryDate}
+                            disabled={(date) => date < new Date()}
+                            initialFocus
+                            className={cn("p-3 pointer-events-auto")}
+                          />
+                        </PopoverContent>
+                      </Popover>
                     </div>
                   </div>
                 )}
