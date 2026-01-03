@@ -6,12 +6,19 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { WORDS } from "@/data/words";
-import { WORD_LISTS, LanguageCode } from "@/data/wordLists";
+import { WORD_LISTS, LANGUAGES, LanguageCode } from "@/data/wordLists";
 import { scoreWord } from "@/lib/word-utils";
 import type { User } from "@supabase/supabase-js";
 import { RetrieveSection } from "./RetrieveSection";
-import { ClipboardPaste } from "lucide-react";
+import { ClipboardPaste, ChevronDown, ChevronUp } from "lucide-react";
 import { LinkCounter } from "./LinkCounter";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface ShortenerCardProps {
   user: User | null;
@@ -24,6 +31,9 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
   const [generatedWord, setGeneratedWord] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [customWord, setCustomWord] = useState("");
+  const [language, setLanguage] = useState<LanguageCode>("en");
 
   const normalizeUrl = (input: string): string => {
     if (!input.includes("://")) {
@@ -116,9 +126,19 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
       }
 
       let candidate = "";
-      const baseList = WORD_LISTS["en" as LanguageCode] ?? WORDS;
+      const baseList = WORD_LISTS[language] ?? WORDS;
 
-      if (user) {
+      // Use custom word if provided and user is logged in
+      if (user && customWord.trim()) {
+        const customWordTrimmed = customWord.trim().toLowerCase().replace(/\s+/g, "-");
+        const used = await isWordUsed(customWordTrimmed);
+        if (used) {
+          toast({ title: "Word taken", description: "This word is already in use. Try another.", variant: "destructive" });
+          setLoading(false);
+          return;
+        }
+        candidate = customWordTrimmed;
+      } else if (user) {
         const best = await pickMemorable(baseList);
         if (!best) {
           toast({ title: "No words available", description: "All words are taken." });
@@ -145,7 +165,7 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
         word: candidate,
         url: normalized,
         visibility: finalVisibility,
-        language: "en",
+        language: language,
         expiry_date: expiryDate.toISOString(),
       });
 
@@ -275,6 +295,54 @@ export const ShortenerCard = ({ user }: ShortenerCardProps) => {
                 </Button>
               </div>
             </div>
+
+            {/* Advanced Options */}
+            {user && (
+              <div className="space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className="flex items-center gap-2 text-xs font-black text-muted-foreground uppercase tracking-widest hover:text-primary transition"
+                >
+                  Advanced Options
+                  {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </button>
+                
+                {showAdvanced && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-foreground/5 rounded-xl border border-foreground/10">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        Custom Word
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="my-custom-word"
+                        value={customWord}
+                        onChange={(e) => setCustomWord(e.target.value)}
+                        className="bg-foreground/10 border border-foreground/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary transition h-auto placeholder:text-muted-foreground"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        Language
+                      </label>
+                      <Select value={language} onValueChange={(val) => setLanguage(val as LanguageCode)}>
+                        <SelectTrigger className="bg-foreground/10 border border-foreground/10 rounded-xl px-4 py-3 h-auto text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background border border-foreground/10">
+                          {LANGUAGES.map((lang) => (
+                            <SelectItem key={lang.code} value={lang.code}>
+                              {lang.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {generatedWord && (
               <div className="animate-fade-in mt-8 bg-foreground/5 border-2 border-primary/30 p-6 rounded-2xl">
